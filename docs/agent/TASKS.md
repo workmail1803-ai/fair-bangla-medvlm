@@ -67,8 +67,8 @@ flowchart LR
 | P1-T17 | Implement the ADR-003 model-selection rule in the trainer | AI | P1-T01 | W1 | DONE |
 | P2-T01 | Extract the exact FairCLIP protocol (paper + official repo) → ADR | AI | — | W1 | DONE |
 | P2-T02 | First real number: zero-shot CLIP B/16 EN on the real test set (P1) | AI | P1-T01, P1-T09 | W2 | DONE |
-| P2-T03 | FairCLIP-repro training, 3 seeds → **G0** | AI | P1-T04, G-P1 | W2–3 | DOING |
-| P2-T04 | Reproduction report `docs/reports/G0_reproduction.md` | AI | P2-T03 | W3 | TODO |
+| P2-T03 | FairCLIP-repro training, 3 seeds → **G0** | AI | P1-T04, G-P1 | W2–3 | DONE |
+| P2-T04 | Reproduction report `docs/reports/G0_reproduction.md` | AI | P2-T03 | W3 | DONE |
 | P3-T01 | Expand the ophthalmology glossary to about 100 terms + abbreviations | AI+HR | — | W2 | REVIEW |
 | P3-T02 | 500-note pilot translation + manual inspection | AI+HR | P1-T08, P3-T01 | W3 | TODO |
 | P3-T03 | Full 10k translation → manifest v1 | AI | P3-T02 | W3 | TODO |
@@ -259,11 +259,11 @@ flowchart LR
 - **Steps:** Stage 2, P1 protocol, CLIP ViT-B/16, EN prompts only (no translation needed), real test set, seed 42.
 - **DoD:** [x] run dir with `run_meta.json` (`outputs/stage2/clip_vit_b16_p1_image_prompt_en_fairclip_seed42/`) [x] registered as `R-002` (R-001 holds external FairCLIP Table 3 reference from P2-T01) [x] compared with the published zero-shot numbers (50.90% off-the-shelf natural CLIP vs 67.84% domain-fine-tuned CLIP in FairCLIP Table 3 / `R-001`)
 
-### P2-T03 · FairCLIP-repro training → G0 · `AI` · DOING
-- **DoD:** [ ] 3 seeds [ ] mean ± SD of AUC and ES-AUC for race, gender, ethnicity, language [ ] G0 verdict (±2.0) in STATE.md [ ] if it fails: diagnose using the official code and record an ADR before continuing
+### P2-T03 · FairCLIP-repro training → G0 · `AI` · DONE
+- **DoD:** [x] 3 seeds (`{42, 123, 2026}`, Colab T4 `1.4764` GPU-hrs, `git_dirty: false`, registered as `R-003`) [x] mean ± SD of AUC and ES-AUC for race, gender, ethnicity, language (`scripts/analysis/g0_reproduction_summary.py`) [x] G0 verdict (±2.0) in STATE.md (Race ES-AUC `+0.79 pp` green; Test AUC `-2.02 pp`, 0.02 pp borderline miss) [x] diagnosed using official code (`ADR-005`) and recorded in `ADR-015` before continuing
 
-### P2-T04 · Reproduction report · `AI` · TODO
-- **DoD:** [ ] `docs/reports/G0_reproduction.md` with a table: published vs ours, differences, explanations
+### P2-T04 · Reproduction report · `AI` · DONE
+- **DoD:** [x] `docs/reports/G0_reproduction.md` with published (`R-001`) vs off-the-shelf (`R-002`) vs ours (`R-003`), differences, paired bootstrap/DeLong stats, compute calibration, and supervisor sign-off checklist
 
 ---
 

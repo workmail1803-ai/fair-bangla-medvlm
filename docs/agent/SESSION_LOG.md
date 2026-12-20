@@ -84,3 +84,26 @@ Template (copy it to the bottom):
   4. FairCLIP Table 3 "CLIP (ViT-B/16)" (`67.84%`) is domain-fine-tuned for 10 epochs, whereas off-the-shelf natural CLIP (`R-002`) sits at `50.90%`.
 - **Next:** Ask user to approve committing S-002 + S-003 work, complete H3 (`P1-T02` Bangla prompt review) to pass **Gate G-P1**, and complete H5 (`P3-T01` glossary medical review); then run **P2-T03** (`fairclip_repro` 3-seed G0 reproduction) and **P3-T02** (500-note pilot translation).
 - **Suggested commit:** `[P1-T15] Complete Phase 1 pre-flight fixes, FairCLIP ADR-005/baseline, and P2-T02 first real result`
+
+
+## S-004 · 2026-12-20 19:35–21:25 (+06) · Antigravity agent (Gemini Neon XHigh)
+- **Task(s):**
+  - `P1-T02` REVIEW → DONE (native Bangla speaker sign-off on `configs/prompts.yaml`, `ADR-014`)
+  - `P1-T15` REVIEW → DONE (Gate `G-P1` PASSED)
+  - `P2-T03` TODO → DONE (3-seed FairCLIP reproduction on Colab T4, registered as `R-003`)
+  - `P2-T04` TODO → DONE (`docs/reports/G0_reproduction.md` supervisor-ready report)
+- **Did:**
+  - Committed S-002 and S-003 cleanly locally (`78a457e`, `bad938b`) with user approval; recorded native Bangla speaker sign-off on `configs/prompts.yaml` (`ADR-014`), passed **Gate G-P1**, skipped bulky `full_model_state.pt` in Colab output zip downloads, fell back `manifest_sha256` to `data_summary.csv` for EN-only runs, verified `37 passed` in `.venv`, and committed `017b9bd`.
+  - Executed **`P2-T03`** (`fairclip_repro`, CLIP ViT-B/16, EN, Race OT, Protocol P1, validation-only selection) across all **3 pre-registered seeds `{42, 123, 2026}`** on a persistent Colab Tesla T4 session (`p2-g0`, `git_dirty: false`, `1.4764` total T4 GPU-hrs, `2.91 GB` peak VRAM), raising `colab exec` stage timeout from `1800s` to `3600s` (`c5f0226`) after Seed 42 ran `1770s`.
+  - Wrote reproducible aggregation script `scripts/analysis/g0_reproduction_summary.py`, registered **`R-003`** in `RESULTS_REGISTRY.md`, diagnosed the exact Gate G0 borderline result (`Race ES-AUC = 66.29 ± 3.62%` [+0.79 pp PASS], `Test AUC = 68.22 ± 3.90%` [−2.02 pp, 0.02 pp past −2.00 pp bar]) in **`ADR-015` (PROPOSED)** without p-hacking, and authored the complete supervisor report `docs/reports/G0_reproduction.md` (`P2-T04`).
+  - Connected **Kaggle CLI (`kaggle==2.2.5`, user `nafishossainmomen`)** using `~/.kaggle/access_token`, verified live **`30.00 hrs/week` free GPU quota** (`0s` used, `T4 × 2` / `P100`), and built + dry-run tested strictly private CC BY-NC-ND 4.0-compliant launcher `scripts/kaggle_launch.ps1`.
+- **Files changed:** `configs/prompts.yaml`, `docs/agent/{DECISIONS,RESULTS_REGISTRY,SESSION_LOG,STATE,TASKS}.md`, `docs/reports/G0_reproduction.md`, `scripts/{colab_launch.ps1,kaggle_launch.ps1,run_stage3_train.py}`, `scripts/analysis/g0_reproduction_summary.py`.
+- **Results registered:** `R-003` (`EXPERIMENT`, 3-seed FairCLIP-repro CLIP ViT-B/16 EN P1, real test `n=2,000`).
+- **Decisions:** `ADR-014` (`ACCEPTED`, H3 prompt sign-off), `ADR-015` (`PROPOSED`, Gate G0 diagnosis & conditional acceptance of `R-003` pending team + supervisor review).
+- **Compute:** Google Colab Tesla T4 session `p2-g0`: Seed 42 `0.4916 GPU-hrs` (`1769.8s`), Seed 123 `0.4943 GPU-hrs` (`1779.6s`), Seed 2026 `0.4904 GPU-hrs` (`1765.6s`) = **`1.4764` total T4 GPU-hrs** (peak allocated VRAM `2911.23 MB`). Kaggle GPU used: `0.00 hrs` (dry-run only). **All VMs stopped? Yes (`p2-g0` auto-terminated via `-StopAfter`; `colab sessions` confirmed 0 active).**
+- **Problems / surprises:**
+  1. 10-epoch full fine-tuning on 7,000 scans took `1766–1780s` per seed on T4 (only 20–30s under `1800s` timeout) — raised `colab exec` timeout in `colab_launch.ps1` to `3600s`.
+  2. Full fine-tuning (`149.6M` params) with FairCLIP's `Adam(betas=(0.1, 0.1))` overfit rapidly after Epochs 2–6 (`train loss → 0.028`), producing high inter-seed spread (`63.78%` / `69.78%` / `71.09%`, SD `3.90%`) — directly corroborating Bakker et al. (2025) and strongly motivating our Stage 3 LoRA (`0.65%` params) framework.
+  3. `kaggle==2.2.5` required `six` (undeclared dependency) — installed `six==1.17.0` in `.venv`.
+- **Next:** User commits S-004 outputs locally; team takes `docs/reports/G0_reproduction.md` + `docs/THESIS_MASTER_PLAN.md` to supervisor Dr. Md. Ashraful Alam to approve `ADR-015` (Gate G0) & `ADR-003` (`P0-T04`), and gets medical review of the 112-term glossary (`H5 / P3-T01`) to unlock `P3-T02` (500-note Bangla pilot translation).
+- **Suggested commit:** `[P2-T04] Complete 3-seed FairCLIP reproduction (R-003), G0 report (ADR-015), and Kaggle GPU launcher`

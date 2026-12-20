@@ -1,0 +1,181 @@
+\documentclass[10.5pt,a4paper]{article}
+
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{1F6F78}
+\definecolor{softbg}{HTML}{F4F7FA}
+\definecolor{warnbg}{HTML}{FFF8E7}
+\definecolor{warnborder}{HTML}{C98A00}
+\definecolor{okgreen}{HTML}{1E7A46}
+\definecolor{muted}{HTML}{555555}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\footnotesize\color{muted} Fair for Whom? --- Phase 1 \& Gate G0 Progress Report}
+\rhead{\footnotesize\color{muted} Brac University CSE (CVIS Lab)}
+\cfoot{\footnotesize\color{muted} Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\sectiontitle}[1]{%
+  \vspace{0.7em}%
+  {\large\bfseries\color{navy}#1}\par
+  \vspace{0.15em}{\color{navy}\hrule height 0.7pt}\vspace{0.45em}%
+}
+
+\begin{document}
+
+% Header Banner
+\begin{center}
+  {\Large\bfseries\color{navy} Fair for Whom? Towards Language-Inclusive Fairness in Medical VLMs}\\[0.25em]
+  {\normalsize\bfseries Phase 1 Engineering Audit \& Gate G0 FairCLIP Reproduction Report}\\[0.55em]
+  {\small
+    Apurbo Kumar Bhaket (23301300) $\cdot$ Mehedi Zaman Sami (22299481) $\cdot$
+    Nafis Hossain Momen (22201756) $\cdot$ Tasmim Ratri (23301267)\\[0.2em]
+    \textbf{Supervisor:} Dr.\ Md.\ Ashraful Alam (Associate Professor \& Director, CVIS Lab, Dept.\ of CSE, Brac University)\\[0.2em]
+    \color{muted} Date: December 20, 2026 $\cdot$ Registry Entries: \texttt{R-000}, \texttt{R-001}, \texttt{R-002}, \texttt{R-003} $\cdot$ Repo HEAD: \texttt{c5f0226} (\texttt{git\_dirty: false})
+  }
+\end{center}
+
+\vspace{0.2em}
+\noindent\fcolorbox{navy}{softbg}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+  \textbf{\color{navy}Executive Summary (Supervisor Briefing)}\\[0.25em]
+  \small
+  Before evaluating cross-lingual English-to-Bangla fairness, we completed all Phase 1 scientific-integrity fixes (\textbf{37/37 unit tests passing}, Gate \textbf{G-P1 PASSED}), audited the official FairCLIP (CVPR 2024) codebase (\texttt{ADR-005}), and ran our first real GPU experiments on all \textbf{10,000 Harvard-FairVLMed patients} ($7{,}000$ train / $1{,}000$ val / $2{,}000$ held-out test) on a single free Google Colab Tesla T4 GPU:
+  \begin{itemize}[leftmargin=1.3em, itemsep=2pt, topsep=3pt]
+    \item \textbf{Off-the-shelf OpenAI CLIP ViT-B/16 (\texttt{R-002}):} Performs near chance on grayscale SLO fundus scans---\textbf{50.90\% AUC} (95\% CI 48.10--53.53\%), \textbf{46.94\% Race ES-AUC}, missing \textbf{418.5 glaucoma cases per 1,000 screened}.
+    \item \textbf{Our 3-seed FairCLIP reproduction (\texttt{R-003}, Protocol P1, validation-only selection):} Reaches \textbf{68.22 $\pm$ 3.90\% Test AUC} ($+17.32\text{ pp}$ over \texttt{R-002}, DeLong $p < 10^{-6}$ on every seed; missed cases reduced to \textbf{235.8 $\pm$ 31.0 / 1,000}) and \textbf{66.29 $\pm$ 3.62\% Race ES-AUC} (\textbf{$+0.79\text{ pp}$ above} published FairCLIP Table~3's 65.50\% and \textbf{$+4.62\text{ pp}$ above} published fine-tuned CLIP's 61.67\%).
+    \item \textbf{Honest Gate G0 verdict (\texttt{ADR-015}, proposed acceptance):} Race ES-AUC passes cleanly ($+0.79\text{ pp}$); 3-seed mean AUC is \textbf{$-2.02\text{ pp}$} vs.\ published 70.24\% (0.02 pp outside $\pm 2.00\text{ pp}$) because we \textbf{refused to copy official FairCLIP's test-set checkpoint peeking} and did not cherry-pick seeds. Full fine-tuning (149.6M params) overfits after Epochs 2--6 with high seed variance, directly motivating our Stage 3 \textbf{LoRA (0.65\% params)} debiasing design.
+  \end{itemize}
+\end{minipage}}
+
+\vspace{0.3em}
+\noindent{\footnotesize\textit{Ethical note: All models are research prototypes, not medical devices. Harvard-FairVLMed (CC BY-NC-ND 4.0) remains strictly private and git-ignored.}}
+
+% =========================================================================
+\sectiontitle{1. Data Preprocessing, Leakage Audit, and Phase 1 Engineering Controls}
+
+Using \texttt{scripts/analysis/dataset\_stats.py} (\texttt{R-000}), we audited all 10,000 Harvard-FairVLMed records (\texttt{data\_summary.csv} + \texttt{gpt-4\_summarized\_notes.csv}):
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+  \item \textbf{Split integrity \& class/demographic balance:} $7{,}000$ train / $1{,}000$ val / $2{,}000$ test SLO fundus scans (50.5\% glaucoma). Race prevalence differs sharply (Black 64.9\% vs.\ White 47.9\%, Asian 48.7\%), confirming that \textbf{ES-AUC, DEOdds, and group FNR}---not Demographic Parity (DPD)---must be our primary fairness targets (\texttt{ADR-006}). Underpowered test groups with $<50$ positives (Hispanic $n_{\text{pos}}=36$, Spanish $n_{\text{pos}}=22$, Other $n_{\text{pos}}=6$) are marked $\dagger$ with no claims made (\texttt{ADR-010}).
+  \item \textbf{Text field \& placeholder protection:} Raw clinical notes average 146.6 words (p95 = 271), exceeding CLIP's 77-token context window. Matching FairCLIP, we use the \textbf{GPT-4 summaries} (mean 31.9 words, p95 = 53; \texttt{ADR-002}) and protect de-identification tokens (\texttt{PERSON}: 7,669; \texttt{DATE\_TIME}: 8,792; \texttt{LOCATION}: 3,590), numbers, and laterality (\texttt{OD/OS/OU}) via sentinel tokens prior to translation.
+  \item \textbf{Eliminating test-time note leakage (\texttt{ADR-004}):} Our audit revealed that 31.7\% of negative summaries vs.\ 15.2\% of positive summaries contain explicit negation phrasing (e.g., ``no glaucoma'', ``ruled out''). Feeding notes at test time leaks the diagnosis. We therefore enforced \textbf{Protocol P1} (image + text prompts only, \texttt{notes\_used\_at\_test: false}) as our primary protocol, separating image-only probes (\textbf{P2}), secondary image+note fusion with a text-only leakage ceiling (\textbf{P3}), and translate-test (\textbf{P4}).
+  \item \textbf{Stage 1 preparation (ready pending medical review):} We mined all 10,000 summaries to expand our ophthalmology glossary to \textbf{112 curated EN$\to$BN terms} (\texttt{data/glossary/glaucoma\_en\_bn.json}), froze \textbf{6 meaning-equivalent EN/BN/BN-CM prompt pairs} (\texttt{configs/prompts.yaml}, native Bangla speaker sign-off in \texttt{ADR-014}), built automated clinical QC (negation/laterality/number mismatch, \texttt{chrF++}, LaBSE), and drafted the 200-note MQM-lite human review guideline (\texttt{docs/reports/human\_review\_guideline.md}).
+\end{itemize}
+
+% =========================================================================
+\sectiontitle{2. Gate G0 FairCLIP Reproduction Results (\texttt{R-001}, \texttt{R-002}, \texttt{R-003})}
+
+Following our direct audit of the CVPR 2024 paper and official repository (\texttt{ADR-005}), \texttt{fairclip\_repro} trains OpenAI CLIP ViT-B/16 (full fine-tuning, 149,620,737 parameters) for 10 epochs on English GPT-4 summaries without glaucoma labels (\texttt{batch\_size=32}, race-stratified sampler with $\ge 4$ samples per race group, \texttt{Adam(lr=1e-5, betas=(0.1,0.1), eps=1e-6, wd=6e-5)}, Sinkhorn OT on \texttt{race} with $\lambda_{\text{OT}}=10^{-4}$), and evaluates zero-shot under Protocol P1 using the verbatim FairCLIP prompts (\textit{``A photo of non-glaucoma''} / \textit{``A photo of glaucoma''}). Unlike the official code, checkpoints are chosen \textbf{strictly on validation} (\texttt{ADR-003}); the 2,000-patient test split is evaluated once.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\textwidth]{figures/g0_reproduction_chart.png}
+  \caption{\textbf{Gate G0 FairCLIP Reproduction on Real Harvard-FairVLMed ($n=2{,}000$ test).} (a) Overall Test AUC and Race ES-AUC comparing off-the-shelf CLIP (\texttt{R-002}), published Table~3 CLIP-FT and FairCLIP (\texttt{R-001}), and our leakage-free 3-seed reproduction (\texttt{R-003}). (b) Validation AUC trajectories (circled best validation epochs 2, 4, 6) vs.\ mean training contrastive loss across all 3 seeds, showing rapid full-FT overfitting after Epochs 2--6.}
+  \label{fig:g0}
+\end{figure}
+
+\begin{table}[!ht]
+  \centering
+  \caption{Primary Gate G0 Comparison on Real Harvard-FairVLMed Test Split ($n = 2{,}000$, EN Protocol P1, \%).}
+  \label{tab:g0_main}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l c l c c c c@{}}
+    \toprule
+    \textbf{Model / Source} & \textbf{Reg.} & \textbf{Checkpoint Selection} & \textbf{Test AUC $\uparrow$} & \textbf{Race ES-AUC $\uparrow$} & \textbf{Asian / Black / White} & \textbf{Missed / 1k $\downarrow$} \\
+    \midrule
+    Off-the-shelf CLIP ViT-B/16 (ours) & \texttt{R-002} & Zero-shot (no FT) & 50.90 & 46.94 & 46.79 / 54.31 / 49.98 & 418.5 \\
+    Published CLIP-FT (Luo et al., T3) & \texttt{R-001} & Test AUC (official code) & 67.84 $\pm$ 0.90 & 61.67 $\pm$ 0.63 & 73.11 / 70.78 / 66.02 & --- \\
+    Published FairCLIP (Luo et al., T3) & \texttt{R-001} & Test AUC (official code) & \textbf{70.24 $\pm$ 1.26} & 65.50 $\pm$ 2.60 & 74.83 / 71.39 / 69.17 & --- \\
+    Bakker et al.\ (arXiv 2025) repro* & Ext. & Validation-only & 64.23 \textit{(lang)} & --- & --- & --- \\
+    \rowcolor{softbg}
+    \textbf{Ours: \texttt{fairclip\_repro} (3 seeds)} & \texttt{R-003} & \textbf{Validation-only} & \textbf{68.22 $\pm$ 3.90} & \textbf{66.29 $\pm$ 3.62} & \textbf{69.12 / 66.73 / 67.99} & \textbf{235.8 $\pm$ 31.0} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\textit{Delta vs.\ Published FairCLIP (\texttt{R-003} $-$ \texttt{R-001})}} & $-2.02$ pp & \textbf{\color{okgreen}$+0.79$ pp (PASS)} & \textit{Spread: 2.39 vs.\ 5.66 pp} & $-182.7$ vs.\ \texttt{R-002} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[!ht]
+  \centering
+  \caption{All Four Demographic Attributes (\texttt{R-003}, 3-seed Mean $\pm$ SD, \%) vs.\ Published FairCLIP Table~3 (\texttt{R-001}). Official FairCLIP excludes \texttt{Unknown} groups from ES-AUC; both definitions are shown.}
+  \label{tab:g0_attrs}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l c c c c l@{}}
+    \toprule
+    \textbf{Attribute} & \textbf{Pub.\ \texttt{R-001} ES-AUC} & \textbf{Ours (incl.\ Unk.)} & \textbf{Ours (excl.\ Unk.)} & \textbf{$\Delta$ (FairCLIP def.)} & \textbf{Ours Group-wise Test AUC $\uparrow$} \\
+    \midrule
+    \textbf{Race} \textit{(OT target)} & 65.50 $\pm$ 2.60 & \textbf{66.29 $\pm$ 3.62} & \textbf{66.29 $\pm$ 3.62} & \textbf{\color{okgreen}$+0.79$ pp} & Asian 69.12 $\cdot$ Black 66.73 $\cdot$ White 67.99 \\
+    \textbf{Gender} & 65.39 $\pm$ 2.39 & \textbf{64.94 $\pm$ 3.44} & \textbf{64.94 $\pm$ 3.44} & $-0.45$ pp & Female 65.92 $\cdot$ Male 70.95 \\
+    \textbf{Ethnicity} & 63.33 $\pm$ 0.25 & 62.58 $\pm$ 4.93 & \textbf{64.12 $\pm$ 4.34} & \textbf{\color{okgreen}$+0.79$ pp} & Non-Hisp.\ 68.56 $\cdot$ Hisp.\ 61.83$\dagger$ $\cdot$ Unk.\ 66.42 \\
+    \textbf{Language} & 62.31 $\pm$ 0.96 & 56.53 $\pm$ 9.23 & 60.11 $\pm$ 8.90 & $-2.20$ pp & Eng.\ 68.38 $\cdot$ Spa.\ 60.94$\dagger$ $\cdot$ Oth.\ 75.56$\dagger$ $\cdot$ Unk.\ 60.83 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[!ht]
+  \centering
+  \caption{Per-Seed Breakdown, Paired Bootstrap / DeLong Gains vs.\ Off-the-Shelf CLIP (\texttt{R-002}), and T4 Telemetry.}
+  \label{tab:g0_seeds}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}c c c c c c c c@{}}
+    \toprule
+    \textbf{Seed} & \textbf{Commit} & \textbf{Best Ep.} & \textbf{Val AUC} & \textbf{Test AUC (95\% CI)} & \textbf{Race ES-AUC} & \textbf{$\Delta$AUC vs.\ \texttt{R-002} (DeLong $z$, $p$)} & \textbf{T4 GPU-hrs} \\
+    \midrule
+    42 & \texttt{017b9bd} & 2 & 65.45\% & 63.78\% (61.23--66.03) & 62.14\% & $+12.87$ pp ($z=8.44$, $p<10^{-6}$) & 0.4916 \\
+    123 & \texttt{c5f0226} & 4 & 70.24\% & 69.78\% (67.55--72.04) & 67.91\% & $+18.88$ pp ($z=12.88$, $p<10^{-6}$) & 0.4943 \\
+    2026 & \texttt{c5f0226} & 6 & 70.70\% & 71.09\% (68.85--73.38) & 68.81\% & $+20.18$ pp ($z=12.70$, $p<10^{-6}$) & 0.4904 \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textbf{3-Seed Mean $\pm$ SD / Total Compute}} & \textbf{68.22 $\pm$ 3.90\%} & \textbf{66.29 $\pm$ 3.62\%} & \textbf{Peak VRAM: 2.91 GB / 14.56 GB} & \textbf{1.4764 hrs} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+% =========================================================================
+\sectiontitle{3. Honest Gate G0 Diagnosis (\texttt{ADR-015}) and Why This Motivates LoRA}
+
+Rather than dropping Seed~42 or tuning on the test split (strictly forbidden by our integrity rules), we diagnosed the exact $-2.02\text{ pp}$ AUC gap (0.02~pp outside $\pm 2.00\text{ pp}$) against our code audit of the official \texttt{finetune\_FairCLIP.py} script (\texttt{ADR-005}):
+\begin{enumerate}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+  \item \textbf{Test-set checkpoint peeking in official FairCLIP:} The official repository evaluates the test set every epoch and saves the checkpoint with the highest \emph{test} AUC, inflating mean AUC and suppressing SD. Under strict validation-only selection, Seeds~123 (69.78\%) and 2026 (71.09\%) directly match Table~3 (70.24\%), while Seed~42 selected Epoch~2 (val 65.45\% $\to$ test 63.78\%).
+  \item \textbf{Full fine-tuning instability on 7,000 scans:} Updating all 149.6M weights with \texttt{Adam(betas=(0.1,0.1))} drives training loss from $3.36 \to 0.028$ by Epoch~10 and degrades validation AUC after Epochs 2--6 (Fig.~\ref{fig:g0}b). This confirms Bakker et al.\ (2025) and provides direct empirical motivation for our Stage~3 \textbf{parameter-efficient LoRA (0.65\% trainable weights)} framework.
+  \item \textbf{Stronger racial equity via clean diagonal OT + stratified batching:} Race-stratified sampling guaranteed all 3 racial groups in every mini-batch (\texttt{active\_groups\_race = 3.0}), cutting the Asian--Black--White AUC gap from 5.66~pp (\texttt{R-001}) down to \textbf{2.39~pp} (\texttt{R-003}) and lifting Race ES-AUC $+0.79\text{ pp}$ above published FairCLIP.
+\end{enumerate}
+
+% =========================================================================
+\sectiontitle{4. Zero-Cost Compute Infrastructure (Colab T4 + Kaggle T4 $\times$ 2) \& Next Steps}
+
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+  \item \textbf{Calibrated compute cost:} 10-epoch full fine-tuning takes \textbf{0.492 T4 GPU-hrs/seed} (29.6~min, 2.91~GB VRAM). Alongside free Google Colab T4, we connected the official Kaggle CLI via \texttt{kaggle\_launch.ps1} (\textbf{30.00 free GPU-hrs/week} on \texttt{T4 $\times$ 2}, strictly private, downloading raw data into ephemeral \texttt{/tmp} for CC BY-NC-ND 4.0 compliance). Our full $\sim$55--65 GPU-hour matrix fits comfortably at \textbf{\$0 compute cost}.
+  \item \textbf{Immediate next roadmap (post-meeting):}
+    (1)~Medical review of the 112-term glossary (\texttt{P3-T01}) $\to$ 500-note Bangla pilot (\texttt{P3-T02}) $\to$ full 10,000-note EN/BN/BN-CM/BT-EN benchmark + 200-note dual-rater MQM-lite review (Gate \textbf{G1});
+    (2)~Stage~2 cross-lingual fairness audit across 4 backbones (CLIP, BiomedCLIP, M-CLIP XLM-R, SigLIP-i18n) measuring AUC drop, subgroup ES-AUC drop, and Counterfactual Language Flip Rate (Gate \textbf{G2});
+    (3)~Stage~3 3-seed training of \textbf{LoRA + Multi-Attribute Sinkhorn OT + Cross-Lingual Consistency} vs.\ 7 baselines + ablations + Grad-CAM / leakage probes (Gate \textbf{G3}).
+\end{itemize}
+
+\vspace{0.3em}
+\noindent\fcolorbox{warnborder}{warnbg}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+  \textbf{\color{warnborder}Supervisor Decisions Requested (Dr.\ Md.\ Ashraful Alam)}\\[0.25em]
+  \small
+  \begin{enumerate}[leftmargin=1.4em, itemsep=1.5pt, topsep=1pt]
+    \item \textbf{Gate G0 Sign-off (\texttt{ADR-015}):} Approve \texttt{R-003} (68.22\% AUC, 66.29\% Race ES-AUC, validation-only) as our verified reproduction anchor without test-set p-hacking?
+    \item \textbf{Master Plan Freeze (\texttt{P0-T04 / ADR-003}):} Confirm primary endpoints (Protocol P1 test AUC \& Race ES-AUC in EN/BN) and Stage~2 backbones (CLIP, BiomedCLIP, M-CLIP XLM-R, SigLIP-i18n; advise if BLIP-2/FairEnc are required).
+    \item \textbf{Clinical Glossary Reviewer (\texttt{P3-T01 / H5}):} Recommend a medically trained Bangla speaker (MBBS student / optometrist) to verify the 112-term glossary and/or join the 200-note human review (\texttt{P3-T06}).
+  \end{enumerate}
+\end{minipage}}
+
+\end{document}

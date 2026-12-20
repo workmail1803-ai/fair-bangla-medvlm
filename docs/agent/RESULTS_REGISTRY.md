@@ -84,5 +84,33 @@ Template:
 
 ---
 
+### R-003 · FairCLIP-repro 3-seed baseline (CLIP ViT-B/16, EN, Race OT, Protocol P1) · EXPERIMENT
+- Date: 2026-12-20 · Task: P2-T03 · Session: S-004
+- Provenance:
+  - Run dirs: `outputs/stage3/fairclip_repro_hf_clip_race_en_seed{42,123,2026}/` (each with `run_meta.json`, `results.json`, `test_scores.csv`)
+  - Git commits: seed 42 `017b9bd` (`git_dirty: false`); seeds 123 & 2026 `c5f0226` (`git_dirty: false`, launcher timeout-only change)
+  - Config: `configs/baselines/fairclip_repro.yaml` (full fine-tuning `149,620,737` params, 10 epochs, `batch_size=32`, race-stratified sampler `min_per_group=4`, `Adam(lr=1e-5, betas=(0.1, 0.1), eps=1e-6, wd=6e-5)`, `lambda_ot=1e-4` on `race`, `en_fairclip` verbatim prompt `'A photo of non-glaucoma'` / `'A photo of glaucoma'`)
+  - Seeds: `{42, 123, 2026}` · Protocol: `p1_image_prompt` (`notes_used_at_test: false`) · Selection: strictly validation-only (`mean_es_auc_attr_x_lang` across EN `{race, gender, ethnicity, language}`; best epochs `2`, `4`, `6`) · Split: held-out `test` (`n=2,000`, Youden-J threshold tuned on `validation` `n=1,000`)
+  - Manifest SHA-256: `D3E32B972C3EAE1F3D58C3CC3CAEC00DC91C83B394C0F127E1032D531E226845` (`data_summary.csv`)
+  - Hardware & compute: Google Colab `Tesla T4` (`14.56 GB` VRAM), peak allocated `2911.23 MB`, total **`1.4764` T4 GPU-hrs** (`0.4916` + `0.4943` + `0.4904`)
+  - Aggregation script: `scripts/analysis/g0_reproduction_summary.py`
+- Values — **3-seed Mean ± SD (percentages, EN `en_fairclip` prompt, real test n=2,000):**
+
+| Attribute | AUC ↑ | ES-AUC ↑ (incl. Unknown) | ES-AUC ↑ (excl. Unknown, FairCLIP def.) | DPD ↓ (Youden / t=0.5 excl. unk) | DEOdds ↓ (Youden / t=0.5 excl. unk) | Group-wise AUC ↑ (3-seed Mean ± SD) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Overall** | **68.22 ± 3.90** | — | — | FNR: **46.11 ± 6.07** | Missed/1,000: **235.8 ± 31.0** | — |
+| **Race** | 68.22 ± 3.90 | **66.29 ± 3.62** | **66.29 ± 3.62** | 17.15 ± 3.46 / 11.04 | 17.32 ± 2.71 / 14.94 | Asian 69.12 ± 4.40 · Black 66.73 ± 4.24 · White 67.99 ± 4.24 |
+| **Gender** | 68.22 ± 3.90 | **64.94 ± 3.44** | **64.94 ± 3.44** | 1.93 ± 1.32 / 0.92 | 5.34 ± 2.36 / 3.32 | Female 65.92 ± 3.66 · Male 70.95 ± 4.10 |
+| **Ethnicity** | 68.22 ± 3.90 | **62.58 ± 4.93** | **64.12 ± 4.34** | 10.61 ± 4.01 / 5.86 | 14.61 ± 6.04 / 9.14 | Non-Hispanic 68.56 ± 3.84 · Hispanic 61.83 ± 5.77 † · Unknown 66.42 ± 6.56 |
+| **Language** | 68.22 ± 3.90 | **56.53 ± 9.23** | **60.11 ± 8.90** | 24.61 ± 11.90 / 8.83 | 32.75 ± 8.04 / 19.30 | English 68.38 ± 3.90 · Spanish 60.94 ± 9.53 † · Other 75.56 ± 1.93 † · Unknown 60.83 ± 6.36 |
+
+- Per-seed test results & paired statistical gain vs off-the-shelf CLIP (`R-002`):
+  - **Seed 42** (best val ep `2`, val AUC `65.45%`): test AUC **`63.78%`** [95% CI `61.23–66.03%`], Race ES-AUC **`62.14%`**, Missed/1k `271.5`; vs `R-002`: $\Delta\text{AUC}=+12.87\text{ pp}$ [95% CI `+9.92, +15.68`], DeLong $z=8.44, p<10^{-6}$; $\Delta\text{Race ES-AUC}=+15.20\text{ pp}$ [95% CI `+7.15, +18.79`].
+  - **Seed 123** (best val ep `4`, val AUC `70.24%`): test AUC **`69.78%`** [95% CI `67.55–72.04%`], Race ES-AUC **`67.91%`**, Missed/1k `215.0`; vs `R-002`: $\Delta\text{AUC}=+18.88\text{ pp}$ [95% CI `+16.03, +21.59`], DeLong $z=12.88, p<10^{-6}$; $\Delta\text{Race ES-AUC}=+20.97\text{ pp}$ [95% CI `+12.35, +24.97`].
+  - **Seed 2026** (best val ep `6`, val AUC `70.70%`): test AUC **`71.09%`** [95% CI `68.85–73.38%`], Race ES-AUC **`68.81%`**, Missed/1k `221.0`; vs `R-002`: $\Delta\text{AUC}=+20.18\text{ pp}$ [95% CI `+17.01, +23.48`], DeLong $z=12.70, p<10^{-6}$; $\Delta\text{Race ES-AUC}=+21.87\text{ pp}$ [95% CI `+13.34, +26.48`].
+- Notes: Compared to published FairCLIP Table 3 (`R-001`, Race: `70.24 ± 1.26%` AUC, `65.50 ± 2.60%` Race ES-AUC), `R-003` achieves **+0.79 pp** on Race ES-AUC (within ±2.00 pp) and **−2.02 pp** on overall AUC (0.02 pp outside the strict ±2.00 pp G0 bar), while outperforming published CLIP-FT (`R-001`, `67.84%` AUC / `61.67%` Race ES-AUC) by +0.38 pp AUC / +4.62 pp Race ES-AUC and Bakker et al. (arXiv 2025, `64.23%` AUC). Full G0 diagnosis recorded in `ADR-015` and `docs/reports/G0_reproduction.md`. Groups with < 50 test positives (Hispanic pos=36, Spanish pos=22, Other pos=6) are marked `†` per ADR-010.
+
+---
+
 ### Explicitly NOT registered
 - `outputs/_smoke/stage3/proposed_hf_clip_r8_both_seed42/` (relocated from `outputs/stage3/` by P1-T09), `outputs/_smoke/stage1/translation_smoke/`, `outputs/_smoke/stage2/clip_vit_b16_p1_image_prompt_en_seed42/`, and `outputs/_smoke/stage3/proposed_hf_clip_r8_both_en_bn_seed42/`: **synthetic smoke tests** for pipeline/GPU verification only. Never report in tables, figures, or slides.

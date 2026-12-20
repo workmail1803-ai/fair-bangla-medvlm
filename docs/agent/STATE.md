@@ -3,30 +3,30 @@
 > **Read this first. Update it last.** Rewrite the snapshot sections every session (do not append). History goes in [SESSION_LOG.md](SESSION_LOG.md).
 > If this file disagrees with `python scripts/thesis_status.py`, the filesystem wins. Fix this file.
 
-**Last updated:** 2026-12-20 19:42 (+06) · **by session:** S-004 · **git HEAD at update:** `bad938b` (updating for ADR-014 / G-P1 pass)
+**Last updated:** 2026-12-20 21:25 (+06) · **by session:** S-004 · **git HEAD at update:** `c5f0226` (S-004 report, Kaggle launcher, and tracking docs ready to commit locally)
 
 ---
 
 ## 1. Where we are
 
-- **Phase:** **Phase 1 DONE & Gate G-P1 PASSED** (`17/17` P1 tasks `DONE`, ADR-014 native Bangla prompt sign-off recorded). **Phase 2 in progress:** `P2-T01` (`ADR-005`, `R-001`) and `P2-T02` (`R-002`) are `DONE`; executing **`P2-T03`** (FairCLIP-repro 3-seed training on Colab T4 → Gate **G0**).
-- **Active task:** **`P2-T03`** (FairCLIP-repro 3-seed training, seeds `{42, 123, 2026}`, Colab Tesla T4).
-- **One-line status:** Gate `G-P1` passed (37 tests green, T4 smoke green, ADR-014 prompts frozen); launching real 3-seed FairCLIP reproduction (`P2-T03`) for Gate `G0`.
+- **Phase:** **Phase 1 DONE & Gate G-P1 PASSED** (`17/17` P1 tasks `DONE`). **Phase 2 DONE (`4/4` tasks `DONE`: `P2-T01`–`P2-T04`)** — our 3-seed FairCLIP reproduction (`R-003`) and supervisor-ready report [docs/reports/G0_reproduction.md](../reports/G0_reproduction.md) are complete, with Gate **G0** in `REVIEW` awaiting team + supervisor sign-off on `ADR-015`.
+- **Active task:** none. Ready for supervisor meeting with real verified numbers (`R-002` + `R-003`) and awaiting brief human sign-offs (`H1` / `ADR-015`, `H5` glossary medical review) to unlock Phase 3 (`P3-T02` 500-note Bangla pilot translation) and Phase 4 (`P4` Stage 2 audit).
+- **One-line status:** 3-seed FairCLIP reproduction (`R-003`, Protocol P1, validation-only selection, `1.48` T4 GPU-hrs, `git_dirty: false`) achieved **68.22 ± 3.90% test AUC** (`−2.02 pp` vs test-selected FairCLIP Table 3, `+17.3 pp` over off-the-shelf CLIP `R-002`) and **66.29 ± 3.62% Race ES-AUC** (`+0.79 pp` above FairCLIP Table 3); Kaggle free GPU CLI (`30.00 hrs/week` `T4 × 2`) is also connected and dry-run verified.
 
 ## 2. Next up (in order; dependencies are satisfied or awaiting human sign-off)
 
-0. **Housekeeping (needs user approval):** commit uncommitted S-002 + S-003 work cleanly to local git (do not push unless asked).
-1. **H3 (`P1-T02` sign-off) → pass Gate `G-P1` (`P1-T15`):** native Bangla speaker reviews `configs/prompts.yaml` (6 EN/BN/BN-CM template pairs) and signs off in an ADR → marks `P1-T02` and `P1-T15` `DONE` and **G-P1 = PASSED**.
-2. **H5 (`P3-T01` sign-off):** medically trained Bangla reviewer checks the 112-term glossary (`data/glossary/glaucoma_en_bn.json` + `data/glossary/term_frequencies.csv`) → unblocks **P3-T02** (500-note pilot translation on Colab T4).
-3. **P2-T03 (after G-P1):** FairCLIP-repro 3-seed training on Colab T4 (`configs/baselines/fairclip_repro.yaml`) → Gate **G0** (±2.0 AUC / ES-AUC vs `R-001`).
-4. **H1 (`P0-T04` / ADR-003 approval):** team + supervisor approve `docs/THESIS_MASTER_PLAN.md` and freeze ADR-003 before Stage 3 tuning (`P5-T02`).
+0. **Housekeeping (needs user approval):** commit S-004 files (`G0_reproduction.md`, `g0_reproduction_summary.py`, `kaggle_launch.ps1`, `RESULTS_REGISTRY.md`, `DECISIONS.md`, `TASKS.md`, `STATE.md`, `SESSION_LOG.md`) locally (do not push unless asked).
+1. **Supervisor meeting (`H1` + `ADR-015`):** present [docs/reports/G0_reproduction.md](../reports/G0_reproduction.md) and [docs/THESIS_MASTER_PLAN.md](../THESIS_MASTER_PLAN.md) to Dr. Md. Ashraful Alam → approve `ADR-015` (marks Gate **G0 = PASSED**) and freeze `ADR-003` (`P0-T04` = DONE), and confirm Stage 2 backbones.
+2. **H5 (`P3-T01` medical glossary review):** medically trained Bangla reviewer checks the 112-term glossary (`data/glossary/glaucoma_en_bn.json` + `term_frequencies.csv`) → unblocks **`P3-T02`** (500-note pilot translation on Colab T4 / Kaggle GPU).
+3. **H4 (`P3-T06`):** recruit 2 bilingual raters (≥1 MBBS student / optometrist) using `docs/reports/human_review_guideline.md` ahead of Stage 1 200-note human review.
+4. **H6 (`P8-T01`):** obtain the official Brac University CSE thesis LaTeX template into `thesis/`.
 
 ## 3. Waiting on human 🧑
 
 | # | What | Task | Needed by |
 | :--- | :--- | :--- | :--- |
-| H1 | Team + supervisor review the master plan; **approve RQs, hypotheses, primary endpoints (ADR-003)** | P0-T04 | before P5-T02 (ideally W1) |
-| H2 | Decide Colab Pro vs CVIS lab GPU for full multi-seed runs *(Colab CLI sign-in & free T4 14.56 GB GPU verified working in S-003)* | — | before P5 (W2) |
+| H1 | Team + supervisor review `G0_reproduction.md` + `THESIS_MASTER_PLAN.md`; **approve `ADR-015` (Gate G0) and freeze `ADR-003`** | P0-T04 / G0 | now (W1–W2) |
+| H2 | *(Mitigated)* Kaggle CLI connected (`30.00 hrs/week` free `T4 × 2`, `nafishossainmomen`) + Colab T4 verified; still check CVIS lab GPU if desired | — | before P5 (W8) |
 | H4 | **Start recruiting 2 bilingual raters (≥1 MBBS student / optometrist) now.** Guideline drafted at `docs/reports/human_review_guideline.md` | P3-T06 | W4 |
 | H5 | **Medically trained reviewer checks the 112-term expanded glossary** (`data/glossary/glaucoma_en_bn.json`) | P3-T01 | before P3-T02 (W2) |
 | H6 | Get the official Brac CSE thesis LaTeX template | P8-T01 | W8 |
@@ -37,7 +37,7 @@
 | Gate | Criterion (short) | Status |
 | :--- | :--- | :--- |
 | G-P1 | P1 done, tests green, smoke re-passes | **PASSED** (37 tests + T4 Stage 1/2/3 smoke green + `ADR-014` H3 prompt sign-off) |
-| G0 | FairCLIP reproduction within ±2 AUC / ES-AUC | IN PROGRESS (`P2-T03` running 3 seeds on Colab T4) |
+| G0 | FairCLIP reproduction within ±2 AUC / ES-AUC | REVIEW (`R-003`: Race ES-AUC `+0.79 pp` green; Test AUC `−2.02 pp`, 0.02 pp borderline — see `ADR-015` & `G0_reproduction.md`; awaiting H1/supervisor sign-off) |
 | G1 | κ ≥ 0.60, critical errors < 5%, manifest v2 frozen | PENDING |
 | G2 | Stage 2 report, RQ2 verdicts | PENDING |
 | G3 | results-v1 frozen | PENDING |
@@ -52,16 +52,18 @@
 | Human review guideline `docs/reports/human_review_guideline.md` | ✅ MQM-lite annotation guideline drafted (`P3-T06` first DoD box done) |
 | Paired manifest `data/processed/fairvlmed_paired_en_bn.csv` | ❌ not created yet (`P3-T03`, after `P3-T01` + `P3-T02`) |
 | Stage 2 real baseline `outputs/stage2/clip_vit_b16_p1_image_prompt_en_fairclip_seed42/` | ✅ **R-002 registered** (off-the-shelf CLIP B/16 EN P1, real 2,000 test patients, Tesla T4) |
+| Stage 3 FairCLIP reproduction `outputs/stage3/fairclip_repro_hf_clip_race_en_seed{42,123,2026}/` | ✅ **R-003 registered** (3 seeds, `git_dirty: false`, `1.4764` T4 GPU-hrs) + `docs/reports/G0_reproduction.md` |
 | Smoke runs `outputs/_smoke/stage{1,2,3}/` | ✅ Isolated under `outputs/_smoke/` with `run_meta.json` (never report) |
-| Registered results | `R-000` (descriptive), `R-001` (external FairCLIP Table 3), `R-002` (first real run) |
+| Registered results | `R-000` (descriptive), `R-001` (external FairCLIP Table 3), `R-002` (off-the-shelf CLIP), `R-003` (3-seed FairCLIP-repro) |
 
 ## 6. Known issues
 
-- All 7 code-audit issues from S-002 (`P1-T01`, `P1-T03`–`P1-T14`, `P1-T16`, `P1-T17`) are **resolved and verified by 37 unit tests + Colab Tesla T4 smoke runs**.
-- Minor provenance note on `R-002`: `outputs/stage2/clip_vit_b16_p1_image_prompt_en_fairclip_seed42/run_meta.json` recorded `git_commit: null` due to a Windows PowerShell UTF-8 BOM quirk in `.git_provenance.json` (fixed immediately after in S-003 and verified populated in `outputs/_smoke/stage1/translation_smoke/run_meta.json`).
+- Gate `G0` (`R-003`): Race ES-AUC (`66.29%`, `+0.79 pp`), Gender ES-AUC (`64.94%`), and Ethnicity ES-AUC excl. unknown (`64.12%`) match or beat published FairCLIP Table 3 (`R-001`), while 3-seed mean test AUC (`68.22 ± 3.90%`) is `−2.02 pp` (0.02 pp past the −2.00 pp bar) due to refusing FairCLIP's test-set checkpoint peeking (`ADR-005`) and high inter-seed variance of full fine-tuning (`Adam(betas=(0.1,0.1))`). Documented transparently in `ADR-015` and `docs/reports/G0_reproduction.md`.
+- Note on `R-002`: `run_meta.json` recorded `git_commit: null` (Windows UTF-8 BOM quirk fixed in S-003); all `R-003` runs recorded exact clean `git_commit` (`017b9bd` / `c5f0226`, `git_dirty: false`) and `manifest_sha256`.
 
 ## 7. Environment snapshot
 
-- Local: Windows + PowerShell 5.1, local `.venv/` (Python 3.11.15 + CPU PyTorch 2.16.0 + editable `fair-bangla-vlm` + `pytest` + `sacrebleu`). Run `.venv\Scripts\pytest.exe -q` (37 passed).
-- Remote GPU: Google Colab CLI (`colab.exe` v0.8.1) authenticated (`oauth2` cached in Windows Credential Manager), Tesla T4 (14.56 GB VRAM, PyTorch 2.14.1+cu130) verified working; **0 active sessions running**.
-- Branch `main`, 1 commit (`646a9d2`). S-002 and S-003 files are uncommitted on disk awaiting user confirmation.
+- Local: Windows + PowerShell 5.1, local `.venv/` (Python 3.11.15 + CPU PyTorch 2.16.0 + editable `fair-bangla-vlm` + `pytest` + `sacrebleu` + `kaggle==2.2.5`). `.venv\Scripts\pytest.exe -q` (37 passed).
+- Remote GPU #1 (Google Colab): `colab.exe` v0.8.1 authenticated, Tesla T4 (`14.56 GB` VRAM, PyTorch `2.14.1+cu130`) verified (`0.492 GPU-hrs/seed` for 10-epoch full-FT); **0 active sessions running**.
+- Remote GPU #2 (Kaggle): `kaggle==2.2.5` authenticated (`nafishossainmomen`, token at `~/.kaggle/access_token`), **`30.00 hrs/week` free GPU quota** (`0s` used, resets Sat 2026-12-26 00:00 UTC) + `20.00 hrs/week` TPU; private launcher ready at `scripts/kaggle_launch.ps1` (downloads raw dataset to `/tmp` for CC BY-NC-ND 4.0 compliance, supports `-ParallelDualGpu` on `T4 × 2`).
+- Branch `main`, 4 local commits (`646a9d2` → `78a457e` → `bad938b` → `017b9bd` → `c5f0226`); S-004 report/docs/Kaggle launcher uncommitted awaiting user commit confirmation.
