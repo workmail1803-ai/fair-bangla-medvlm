@@ -1,0 +1,51 @@
+# Stage 3: Parameter-Efficient Debiasing (LoRA + Sinkhorn OT + Cross-Lingual Consistency)
+inherits: base.yaml
+
+stage3:
+  backbone:
+    backend: hf_clip              # Options: hf_clip | open_clip
+    model_id: openai/clip-vit-base-patch16
+    pretrained: null              # Used only when backend == open_clip (e.g., laion5b_s13b_b90k)
+
+  method: proposed                # proposed | plain_lora | full_ft | gr_lora | fair_lora | mi_lora | no_ot | no_cl
+
+  lora:
+    rank: 8                       # Search grid: [4, 8, 16, 32]
+    alpha: 16
+    dropout: 0.05
+    placement: both               # both | vision_only | text_only
+
+  loss:
+    lambda_ot: 0.1                # Search grid: [0.01, 0.1, 1.0]
+    lambda_cl: 0.1                # Search grid: [0.01, 0.1, 1.0]
+    sinkhorn_blur: 0.05           # Entropic regularization epsilon
+    sinkhorn_scaling: 0.9
+    sinkhorn_iters: 30
+    ot_attributes:
+      - race
+      - gender
+      - ethnicity
+      - language
+      - note_language
+    min_group_size: 2
+    variance_weight: 0.5          # Used by fair_lora (loss-variance penalty baseline)
+    mi_weight: 0.1                # Used by mi_lora (adversarial demographic MI penalty baseline)
+
+  training:
+    epochs: 10
+    batch_size: 32                # Fits easily in Colab T4 15 GB VRAM with fp16 + LoRA
+    grad_accum_steps: 2           # Effective batch size = 64
+    lr: 1.0e-4
+    weight_decay: 1.0e-2
+    warmup_ratio: 0.1
+    max_grad_norm: 1.0
+    selection_metric: es_auc      # Strict validation-only model selection (never test set!)
+    save_dir: outputs/stage3
+
+  prompts:
+    en:
+      negative: "A photo of non-glaucoma"
+      positive: "A photo of glaucoma"
+    bn:
+      negative: "গ্লুকোমা বিহীন চোখের ফান্ডাস ছবি"
+      positive: "গ্লুকোমা আক্রান্ত চোখের ফান্ডাস ছবি"

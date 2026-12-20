@@ -1,0 +1,26 @@
+# Stage 2: Language-Shift Fairness Evaluation (Zero-Shot & Linear Probing)
+inherits: base.yaml
+
+stage2:
+  backbones:
+    - name: clip_vit_b16
+      backend: hf_clip
+      model_id: openai/clip-vit-base-patch16
+    - name: mclip_xlmr_vit_b32
+      backend: open_clip
+      model_id: xlm-roberta-base-ViT-B-32
+      pretrained: laion5b_s13b_b90k
+  prompts:
+    en:
+      negative: "A photo of non-glaucoma"
+      positive: "A photo of glaucoma"
+    bn:
+      negative: "গ্লুকোমা বিহীন চোখের ফান্ডাস ছবি"
+      positive: "গ্লুকোমা আক্রান্ত চোখের ফান্ডাস ছবি"
+  batch_size: 64
+  bootstrap_resamples: 1000
+  alpha: 0.05
+  linear_probe:
+    c_values: [0.01, 0.1, 1.0, 10.0]
+    max_iter: 1000
+  output_dir: outputs/stage2

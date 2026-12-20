@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Large datasets & checkpoints (keep licence-restricted Harvard-FairVLMed out of git!)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+outputs/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.npz
+*.tar.gz
+*.zip
+
+# Notebooks, IDE & local agent workspace
+.ipynb_checkpoints/
+.gemini/
+.vscode/
+.DS_Store
+Thumbs.db

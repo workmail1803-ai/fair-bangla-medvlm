@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fair-bangla-vlm"
+version = "0.1.0"
+description = "Fair for Whom? Language-Inclusive Fairness in Medical Vision-Language Models (Bangla Glaucoma Case Study with LoRA + Optimal Transport Debiasing)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Apurbo Kumar Bhaket" },
+    { name = "Mehedi Zaman Sami" },
+    { name = "Nafis Hossain Momen" },
+    { name = "Tasmim Ratri" },
+]
+dependencies = [
+    "torch>=2.1.0",
+    "torchvision>=0.16.0",
+    "transformers>=4.44.0",
+    "peft>=0.12.0",
+    "open_clip_torch>=2.26.0",
+    "accelerate>=0.33.0",
+    "scikit-learn>=1.4.0",
+    "scipy>=1.11.0",
+    "fairlearn>=0.10.0",
+    "geomloss>=0.2.6",
+    "sentencepiece>=0.2.0",
+    "sacremoses>=0.1.1",
+    "pandas>=2.1.0",
+    "numpy>=1.26.0",
+    "Pillow>=10.0.0",
+    "PyYAML>=6.0.1",
+    "tqdm>=4.66.0",
+    "matplotlib>=3.8.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

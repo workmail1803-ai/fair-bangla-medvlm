@@ -1,0 +1,187 @@
+{
+  "metadata": {
+    "name": "Glaucoma Ophthalmology English-Bangla Clinical Glossary",
+    "version": "0.1.0",
+    "purpose": "Consistent clinical terminology for Stage 1 translation of Harvard-FairVLMed notes into Bangla",
+    "notes": "Review and refine with clinical ophthalmology volunteers during Pre-thesis II (Appendix B.2)."
+  },
+  "terms": [
+    {
+      "en": "glaucoma",
+      "bn": "গ্লুকোমা",
+      "critical": true
+    },
+    {
+      "en": "primary open-angle glaucoma",
+      "bn": "প্রাথমিক ওপেন-অ্যাঙ্গেল গ্লুকোমা",
+      "critical": true
+    },
+    {
+      "en": "normal-tension glaucoma",
+      "bn": "নরমাল-টেনশন গ্লুকোমা",
+      "critical": true
+    },
+    {
+      "en": "angle-closure glaucoma",
+      "bn": "অ্যাঙ্গেল-ক্লোজার গ্লুকোমা",
+      "critical": true
+    },
+    {
+      "en": "glaucoma suspect",
+      "bn": "সন্দেহভাজন গ্লুকোমা",
+      "critical": true
+    },
+    {
+      "en": "ocular hypertension",
+      "bn": "চোখের উচ্চচাপ",
+      "critical": true
+    },
+    {
+      "en": "intraocular pressure",
+      "bn": "ইন্ট্রাঅকুলার চাপ",
+      "aliases": ["IOP"],
+      "critical": true
+    },
+    {
+      "en": "cup-to-disc ratio",
+      "bn": "কাপ-টু-ডিস্ক অনুপাত",
+      "aliases": ["C/D ratio", "CDR", "vCDR", "vertical cup-to-disc ratio"],
+      "critical": true
+    },
+    {
+      "en": "optic disc",
+      "bn": "অপটিক ডিস্ক",
+      "aliases": ["optic nerve head", "ONH"],
+      "critical": true
+    },
+    {
+      "en": "optic nerve",
+      "bn": "অপটিক নার্ভ",
+      "critical": true
+    },
+    {
+      "en": "optic neuropathy",
+      "bn": "অপটিক নিউরোপ্যাথি",
+      "critical": true
+    },
+    {
+      "en": "cupping",
+      "bn": "কাপিং",
+      "critical": true
+    },
+    {
+      "en": "neuroretinal rim",
+      "bn": "নিউরোরেটিনাল রিম",
+      "critical": false
+    },
+    {
+      "en": "retinal nerve fiber layer",
+      "bn": "রেটিনাল নার্ভ ফাইবার লেয়ার",
+      "aliases": ["RNFL"],
+      "critical": true
+    },
+    {
+      "en": "visual field",
+      "bn": "ভিজ্যুয়াল ফিল্ড",
+      "aliases": ["VF"],
+      "critical": true
+    },
+    {
+      "en": "visual field defect",
+      "bn": "ভিজ্যুয়াল ফিল্ড ত্রুটি",
+      "critical": true
+    },
+    {
+      "en": "scotoma",
+      "bn": "স্কোটোমা",
+      "critical": true
+    },
+    {
+      "en": "fundus",
+      "bn": "ফান্ডাস",
+      "critical": false
+    },
+    {
+      "en": "scanning laser ophthalmoscopy",
+      "bn": "স্ক্যানিং লেজার অপথ্যালমোস্কোপি",
+      "aliases": ["SLO"],
+      "critical": false
+    },
+    {
+      "en": "optical coherence tomography",
+      "bn": "অপটিক্যাল কোহেরেন্স টমোগ্রাফি",
+      "aliases": ["OCT"],
+      "critical": false
+    },
+    {
+      "en": "visual acuity",
+      "bn": "দৃষ্টিশক্তি",
+      "aliases": ["VA", "BCVA"],
+      "critical": true
+    },
+    {
+      "en": "right eye",
+      "bn": "ডান চোখ",
+      "aliases": ["OD"],
+      "critical": true
+    },
+    {
+      "en": "left eye",
+      "bn": "বাম চোখ",
+      "aliases": ["OS"],
+      "critical": true
+    },
+    {
+      "en": "both eyes",
+      "bn": "উভয় চোখ",
+      "aliases": ["OU"],
+      "critical": true
+    },
+    {
+      "en": "macula",
+      "bn": "ম্যাকুলা",
+      "critical": false
+    },
+    {
+      "en": "retina",
+      "bn": "রেটিনা",
+      "critical": false
+    },
+    {
+      "en": "cataract",
+      "bn": "ছানি",
+      "critical": false
+    },
+    {
+      "en": "diabetic retinopathy",
+      "bn": "ডায়াবেটিক রেটিনোপ্যাথি",
+      "critical": true
+    },
+    {
+      "en": "disc hemorrhage",
+      "bn": "ডিস্ক রক্তক্ষরণ",
+      "critical": true
+    },
+    {
+      "en": "peripapillary atrophy",
+      "bn": "পেরিপ্যাপিলারি অ্যাট্রফি",
+      "critical": false
+    },
+    {
+      "en": "anterior chamber",
+      "bn": "অ্যান্টেরিয়র চেম্বার",
+      "critical": false
+    },
+    {
+      "en": "trabeculectomy",
+      "bn": "ট্র্যাবেকুলেকটমি",
+      "critical": false
+    },
+    {
+      "en": "mean deviation",
+      "bn": "মিন ডেভিয়েশন",
+      "aliases": ["MD"],
+      "critical": true
+    }
+  ]
+}

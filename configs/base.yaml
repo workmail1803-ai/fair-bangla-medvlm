@@ -1,0 +1,33 @@
+# Shared base configuration for all 3 thesis stages
+project:
+  name: fair-bangla-vlm
+  seed: 42
+  seeds: [42, 123, 2026]
+
+paths:
+  # Local or Colab paths (override with --data-dir /content/drive/MyDrive/Harvard-FairVLMed on Colab)
+  raw_data_dir: data/raw/Harvard-FairVLMed
+  processed_dir: data/processed
+  glossary_path: data/glossary/glaucoma_en_bn.json
+  output_dir: outputs
+
+dataset:
+  # Official Harvard-FairVLMed splits (7,000 train / 1,000 val / 2,000 test)
+  train_split: training
+  val_split: validation
+  test_split: test
+  image_size: 224
+  sensitive_attributes:
+    - race
+    - gender
+    - ethnicity
+    - language
+    - note_language
+
+hardware:
+  # Optimized for Google Colab T4 (15-16 GB VRAM)
+  device: auto               # auto -> cuda if available, else cpu
+  precision: fp16            # fp16 on T4, auto-switches to bf16 on A100/H100/L4 if set to auto
+  gradient_checkpointing: true
+  num_workers: 2
+  pin_memory: true
