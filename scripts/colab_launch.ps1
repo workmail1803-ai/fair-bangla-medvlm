@@ -134,13 +134,19 @@ if rc != 0:
     $execPy | colab exec --timeout 1800 -s $Session
     if ($LASTEXITCODE -ne 0) { throw "Remote execution failed." }
 
-    # Pack and download outputs back to local d:\Thesis\outputs
+    # Pack and download outputs back to local d:\Thesis\outputs (skip bulky full_model_state.pt weights)
     $packPy = @"
-import shutil, pathlib
+import pathlib, zipfile
 out = pathlib.Path('/content/thesis/outputs')
 if out.exists():
-    shutil.make_archive('/content/thesis_outputs', 'zip', out)
-    print('Packed /content/thesis_outputs.zip')
+    with zipfile.ZipFile('/content/thesis_outputs.zip', 'w', compression=zipfile.ZIP_DEFLATED) as zf:
+        for fp in out.rglob('*'):
+            if not fp.is_file():
+                continue
+            if fp.name == 'full_model_state.pt':
+                continue
+            zf.write(fp, fp.relative_to(out).as_posix())
+    print('Packed /content/thesis_outputs.zip (skipped bulky full_model_state.pt)')
 "@
     $packPy | colab exec --timeout 600 -s $Session
     $localZip = Join-Path $RepoRoot "outputs\colab_outputs.zip"

@@ -189,13 +189,14 @@ def main() -> None:
         run_name,
         smoke_test=bool(args.smoke_test),
     )
+    meta_manifest = manifest_path if manifest_path.exists() else (data_dir / "data_summary.csv")
     write_run_meta(
         run_dir=run_dir,
         stage="stage3",
         resolved_config=cfg,
         seed=seed,
         smoke_test=bool(args.smoke_test),
-        manifest_path=manifest_path if manifest_path.exists() else None,
+        manifest_path=meta_manifest if meta_manifest.exists() else None,
         extra={
             "method": method,
             "backend": backend,
@@ -204,6 +205,7 @@ def main() -> None:
             "placement": placement,
             "lambda_ot": lambda_ot,
             "lambda_cl": lambda_cl,
+            "fairclip_attribute": fairclip_attribute if method == "fairclip_repro" else None,
         },
     )
 

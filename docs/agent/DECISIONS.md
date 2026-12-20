@@ -107,3 +107,10 @@ Template:
   3. Every run logs exact `trainable_params_by_encoder` (`vision`, `text`, `other`) in `RunTelemetry` so cross-backbone comparisons in Chapter 6 transparently report exact parameter budgets.
 - Consequences: `vision_only`, `text_only`, and `both` placements work reliably on both `hf_clip` and `open_clip`; capacity differences between ViT-B/16 and XLM-R-ViT-B/32 are explicitly reported rather than hidden.
 - Alternatives considered: adapting only `out_proj` on OpenCLIP vision (rejected: 4× fewer adapted weights than HF CLIP vision, confounding backbone comparisons) or monkey-patching PyTorch `MultiheadAttention` (rejected: brittle across `open_clip` / `peft` upgrades).
+
+## ADR-014: Native Bangla speaker sign-off on meaning-equivalent prompt ensembles (H3 / P1-T02)
+- Date: 2026-12-20 · Status: ACCEPTED · Session: S-004 · Related tasks: P1-T02, P1-T15
+- Context: `P1-T02` required a native Bangla speaker on the thesis team to verify semantic equivalence across all 6 paired EN / BN / BN-CM prompt templates in `configs/prompts.yaml` before freezing the prompts and passing Gate `G-P1`.
+- Decision: All 6 positive/negative prompt pairs in `configs/prompts.yaml` (`en`, `bn`, `bn_cm`) plus the verbatim FairCLIP reproduction pair (`en_fairclip`) were reviewed and explicitly approved by a native Bangla speaker on the thesis team (2026-12-20, Session S-004). `configs/prompts.yaml` is now frozen for Stage 2 and Stage 3 Protocol P1 evaluations.
+- Consequences: `P1-T02` and `P1-T15` are marked `DONE`, and Gate `G-P1` is `PASSED`, unblocking Phase 2 (`P2-T03` FairCLIP reproduction). Any future prompt modification requires a superseding ADR.
+- Alternatives considered: leaving prompts unfrozen during evaluation (rejected: confounds cross-lingual comparisons).

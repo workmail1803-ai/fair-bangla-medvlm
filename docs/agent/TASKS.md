@@ -49,7 +49,7 @@ flowchart LR
 | P0-T05 | Agent operating system (AGENTS.md, state files, status script) | AI | — | — | DONE |
 | P0-T06 | End-to-end synthetic smoke test | AI | P0-T01 | — | DONE |
 | P1-T01 | Remove test-time note leakage; add evaluation protocols P1–P4 | AI | P1-T14 | W1 | DONE |
-| P1-T02 | Meaning-equivalent EN/BN/BN-CM prompt ensembles | AI+HR | — | W1 | REVIEW |
+| P1-T02 | Meaning-equivalent EN/BN/BN-CM prompt ensembles | AI+HR | — | W1 | DONE |
 | P1-T03 | Guard against silent BN→EN fallback | AI | — | W1 | DONE |
 | P1-T04 | Add `fairclip_repro` baseline | AI | P2-T01 | W1 | DONE |
 | P1-T05 | Group-stratified batch sampler for OT | AI | — | W1 | DONE |
@@ -62,12 +62,12 @@ flowchart LR
 | P1-T12 | Tokenization Tax analysis | AI | — | W2 | DONE |
 | P1-T13 | Add BiomedCLIP and SigLIP-i18n backbones (Stage 2) | AI | P1-T01 | W2 | DONE |
 | P1-T14 | **Do first:** test environment (local uv venv and/or Colab CPU) + baseline `pytest` run | AI | — | W1 | DONE |
-| P1-T15 | Full test suite + smoke tests on the new code → **G-P1** | AI | P1-T01..T13, P1-T16, P1-T17 | W2 | REVIEW |
+| P1-T15 | Full test suite + smoke tests on the new code → **G-P1** | AI | P1-T01..T13, P1-T16, P1-T17 | W2 | DONE |
 | P1-T16 | Correct README claims (98% statistic, zero-shot description, smoke numbers) | AI | P1-T01 | W2 | DONE |
 | P1-T17 | Implement the ADR-003 model-selection rule in the trainer | AI | P1-T01 | W1 | DONE |
 | P2-T01 | Extract the exact FairCLIP protocol (paper + official repo) → ADR | AI | — | W1 | DONE |
 | P2-T02 | First real number: zero-shot CLIP B/16 EN on the real test set (P1) | AI | P1-T01, P1-T09 | W2 | DONE |
-| P2-T03 | FairCLIP-repro training, 3 seeds → **G0** | AI | P1-T04, G-P1 | W2–3 | TODO |
+| P2-T03 | FairCLIP-repro training, 3 seeds → **G0** | AI | P1-T04, G-P1 | W2–3 | DOING |
 | P2-T04 | Reproduction report `docs/reports/G0_reproduction.md` | AI | P2-T03 | W3 | TODO |
 | P3-T01 | Expand the ophthalmology glossary to about 100 terms + abbreviations | AI+HR | — | W2 | REVIEW |
 | P3-T02 | 500-note pilot translation + manual inspection | AI+HR | P1-T08, P3-T01 | W3 | TODO |
@@ -174,10 +174,10 @@ flowchart LR
   3. Every output JSON gets `"protocol": "<enum>"` and `"notes_used_at_test": true|false`.
 - **DoD:** [x] unit test: P1 scores do not change when the note embedding changes [x] unit test: the P2 probe receives no text features [x] every Stage 2/3 output JSON has `protocol` + `notes_used_at_test` [x] trainer and Stage 2 default to P1 [x] `pytest` green in the P1-T14 environment (`7 passed`)
 
-### P1-T02 · Meaning-equivalent prompt ensembles · `AI+HR` · REVIEW
+### P1-T02 · Meaning-equivalent prompt ensembles · `AI+HR` · DONE
 - **Problem:** EN "A photo of glaucoma" ≠ BN "গ্লুকোমা আক্রান্ত চোখের ফান্ডাস ছবি" (different content), which confounds the comparison.
 - **Steps:** create `configs/prompts.yaml` with ≥5 positive/negative template pairs per language condition (EN, BN, BN-CM), each BN/BN-CM pair an exact translation of its EN pair. Also keep FairCLIP's original prompt as `en_fairclip` for reproduction. Score by averaging the ensemble embeddings.
-- **DoD:** [x] `configs/prompts.yaml` (6 paired templates per EN/BN/BN-CM + `en_fairclip`) [x] Stage 2/3 configs reference it (`evaluation/prompts.py`) [ ] **a native Bangla speaker on the team has checked equivalence** (record who in an ADR — H3) [x] test for ensemble averaging (`test_prompt_ensembles.py`)
+- **DoD:** [x] `configs/prompts.yaml` (6 paired templates per EN/BN/BN-CM + `en_fairclip`) [x] Stage 2/3 configs reference it (`evaluation/prompts.py`) [x] **a native Bangla speaker on the team has checked equivalence** (recorded in `ADR-014`, 2026-12-20) [x] test for ensemble averaging (`test_prompt_ensembles.py`)
 
 ### P1-T03 · Guard against silent BN→EN fallback · `AI` · DONE
 - **Problem:** `PairedFairVLMedDataset.__getitem__` quietly uses `note_en` when `note_bn` is empty. That would fake a "zero gap".
@@ -235,8 +235,8 @@ flowchart LR
 - **Steps:** preferred is a local `uv venv .venv --python 3.11` + `uv pip install torch --index-url https://download.pytorch.org/whl/cpu` + `uv pip install -e . pytest`. The fallback is `pytest` on a Colab CPU session via `colab run`. Run the existing suite once to get a baseline.
 - **DoD:** [x] the environment works [x] the baseline `pytest -q` result is recorded (`4 passed`, 0 pre-existing failures) [x] the exact commands are written into AGENTS.md §6 (replacing "no ML stack")
 
-### P1-T15 · Full suite + smoke tests → G-P1 · `AI` · REVIEW
-- **DoD:** [x] `pytest -q` all green (`37 passed` in local `.venv`) [x] Stage 1, Stage 2, and Stage 3 smoke tests all passed on Colab Tesla T4 (`outputs/_smoke/stage{1,2,3}/`, all with `run_meta.json`) [ ] G-P1 marked PASSED in STATE.md *(blocked only on H3 native Bangla speaker sign-off on `P1-T02`)*
+### P1-T15 · Full suite + smoke tests → G-P1 · `AI` · DONE
+- **DoD:** [x] `pytest -q` all green (`37 passed` in local `.venv`) [x] Stage 1, Stage 2, and Stage 3 smoke tests all passed on Colab Tesla T4 (`outputs/_smoke/stage{1,2,3}/`, all with `run_meta.json`) [x] G-P1 marked PASSED in STATE.md (after `ADR-014` sign-off on `P1-T02`)
 
 ### P1-T16 · Correct README claims · `AI` · DONE
 - **Problem:** the README states the unverified "98% undiagnosed" figure (ADR-007) and describes evaluation that fuses notes at test time (ADR-004).
@@ -259,7 +259,7 @@ flowchart LR
 - **Steps:** Stage 2, P1 protocol, CLIP ViT-B/16, EN prompts only (no translation needed), real test set, seed 42.
 - **DoD:** [x] run dir with `run_meta.json` (`outputs/stage2/clip_vit_b16_p1_image_prompt_en_fairclip_seed42/`) [x] registered as `R-002` (R-001 holds external FairCLIP Table 3 reference from P2-T01) [x] compared with the published zero-shot numbers (50.90% off-the-shelf natural CLIP vs 67.84% domain-fine-tuned CLIP in FairCLIP Table 3 / `R-001`)
 
-### P2-T03 · FairCLIP-repro training → G0 · `AI` · TODO
+### P2-T03 · FairCLIP-repro training → G0 · `AI` · DOING
 - **DoD:** [ ] 3 seeds [ ] mean ± SD of AUC and ES-AUC for race, gender, ethnicity, language [ ] G0 verdict (±2.0) in STATE.md [ ] if it fails: diagnose using the official code and record an ADR before continuing
 
 ### P2-T04 · Reproduction report · `AI` · TODO

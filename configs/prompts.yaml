@@ -1,5 +1,5 @@
 # Meaning-Equivalent Prompt Ensembles for Protocol P1 Zero-Shot Evaluation (P1-T02)
-# Status: DRAFTED BY AI — awaiting native Bangla speaker equivalence sign-off (H3) before freezing in an ADR.
+# Status: FROZEN — semantic equivalence approved by native Bangla speaker on thesis team (ADR-014, 2026-12-20).
 # Rule: Every template i in `bn` and `bn_cm` must carry the exact same semantic content as template i in `en`
 # (no extra clinical words like "fundus" unless present in the paired EN template).
 
