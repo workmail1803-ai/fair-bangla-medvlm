@@ -271,7 +271,7 @@ $Metadata = [ordered]@{
 
 Write-Host "[Kaggle] Prepared PRIVATE GPU kernel '$KernelRef' in $StageDir" -ForegroundColor Cyan
 if ($DryRun) {
-    Write-Host "[Kaggle] DryRun enabled — not pushing. Inspect $StageDir" -ForegroundColor Yellow
+    Write-Host "[Kaggle] DryRun enabled -- not pushing. Inspect $StageDir" -ForegroundColor Yellow
     Get-ChildItem $StageDir | Select-Object Name, Length
     exit 0
 }
