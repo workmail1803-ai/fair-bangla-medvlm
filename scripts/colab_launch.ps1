@@ -131,7 +131,7 @@ rc = proc.wait()
 if rc != 0:
     raise RuntimeError(f'Remote script failed with exit code {rc}')
 "@
-    $execPy | colab exec --timeout 1800 -s $Session
+    $execPy | colab exec --timeout 3600 -s $Session
     if ($LASTEXITCODE -ne 0) { throw "Remote execution failed." }
 
     # Pack and download outputs back to local d:\Thesis\outputs (skip bulky full_model_state.pt weights)
