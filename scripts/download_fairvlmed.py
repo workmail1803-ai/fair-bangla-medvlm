@@ -48,13 +48,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Download official Harvard-FairVLMed dataset.")
     parser.add_argument("--out-dir", type=str, default="/content/Harvard-FairVLMed")
     parser.add_argument("--keep-zip", action="store_true", help="Keep dataset.zip after extracting.")
+    parser.add_argument("--metadata-only", action="store_true", help="Download CSV metadata/notes only (skip 2.55 GB image zip; for Stage 1).")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    for remote, local_name in FILES:
+    target_files = [f for f in FILES if not (args.metadata_only and f[1] == "dataset.zip")]
+    for remote, local_name in target_files:
         _download(f"{BASE_URL}/{remote}", out_dir / local_name)
+
+    if args.metadata_only:
+        print(f"[done] Metadata-only download complete in {out_dir}.", flush=True)
+        return
 
     zip_path = out_dir / "dataset.zip"
     existing_npzs = list(out_dir.rglob("*.npz"))

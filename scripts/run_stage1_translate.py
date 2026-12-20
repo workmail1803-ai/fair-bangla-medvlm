@@ -5,7 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
+
+import numpy as np
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -24,10 +28,79 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Stage 1: Build paired English-Bangla glaucoma benchmark.")
     parser.add_argument("--config", type=str, default="configs/stage1_translation.yaml")
     parser.add_argument("--data-dir", type=str, default=None, help="Override raw Harvard-FairVLMed path.")
-    parser.add_argument("--limit", type=int, default=None, help="Pilot subset limit (e.g., 50 notes).")
+    parser.add_argument("--limit", type=int, default=None, help="Head subset limit (e.g., 50 notes).")
+    parser.add_argument(
+        "--stratified-limit",
+        type=int,
+        default=None,
+        help="Stratified pilot subset size across glaucoma x race (e.g., 500 for P3-T02).",
+    )
+    parser.add_argument("--run-name", type=str, default=None, help="Subdirectory under outputs/stage1/ for outputs.")
     parser.add_argument("--skip-token-report", action="store_true")
     parser.add_argument("--smoke-test", action="store_true", help="Run on synthetic pilot notes.")
     return parser.parse_args()
+
+
+def stratified_sample_df(df: pd.DataFrame, n: int, seed: int = 42) -> pd.DataFrame:
+    """Sample `n` rows stratified proportionally across glaucoma x race (P3-T02)."""
+    if n >= len(df):
+        return df.copy()
+    rng = np.random.default_rng(seed)
+    strata = df["glaucoma"].astype(str) + "|" + df["race"].astype(str).str.strip().str.lower()
+    counts = strata.value_counts()
+    # Proportional allocation with at least 1 per non-empty stratum
+    raw_alloc = (counts / counts.sum()) * n
+    alloc = np.floor(raw_alloc).astype(int).clip(lower=1)
+    # Adjust rounding residual to match exact n
+    diff = int(n - alloc.sum())
+    if diff > 0:
+        remainders = (raw_alloc - np.floor(raw_alloc)).sort_values(ascending=False)
+        for k in remainders.index[:diff]:
+            alloc[k] += 1
+    elif diff < 0:
+        for k in alloc.sort_values(ascending=False).index:
+            if diff == 0:
+                break
+            if alloc[k] > 1:
+                alloc[k] -= 1
+                diff += 1
+
+    picked_indices: list[int] = []
+    for stratum_key, take in alloc.items():
+        idx = df.index[strata == stratum_key].to_numpy()
+        take = min(int(take), len(idx))
+        chosen = rng.choice(idx, size=take, replace=False)
+        picked_indices.extend(chosen.tolist())
+    return df.loc[sorted(picked_indices)].reset_index(drop=True)
+
+
+def summarize_qc(df: pd.DataFrame) -> dict[str, object]:
+    """Compute concise automatic QC summary statistics for Stage 1 reports (P3-T02 / P3-T04)."""
+    n = max(1, len(df))
+    out: dict[str, object] = {"n_notes": int(len(df))}
+    if "translator_selected" in df.columns:
+        out["translator_share"] = {
+            str(k): round(float(v) / n, 4) for k, v in df["translator_selected"].value_counts().items()
+        }
+    for col in ("qc_chrf_pp", "qc_labse_cosine", "qc_bt_f1", "qc_glossary_score", "glossary_score"):
+        if col in df.columns:
+            vals = pd.to_numeric(df[col], errors="coerce").dropna()
+            if len(vals) > 0:
+                out[f"{col}_mean"] = round(float(vals.mean()), 4)
+                out[f"{col}_median"] = round(float(vals.median()), 4)
+                out[f"{col}_p10"] = round(float(np.percentile(vals, 10)), 4)
+    for col in (
+        "qc_negation_mismatch",
+        "qc_laterality_mismatch",
+        "qc_number_loss",
+        "qc_placeholder_loss",
+        "needs_human_review",
+    ):
+        if col in df.columns:
+            rate = float(df[col].astype(bool).mean())
+            out[f"{col}_rate"] = round(rate, 4)
+            out[f"{col}_count"] = int(df[col].astype(bool).sum())
+    return out
 
 
 def main() -> None:
@@ -49,7 +122,15 @@ def main() -> None:
         data_dir = Path(args.data_dir or cfg["paths"]["raw_data_dir"])
         raw_df = load_fairvlmed_manifest(data_dir)
 
-    if args.limit is not None:
+    t0 = time.perf_counter()
+    if args.stratified_limit is not None:
+        raw_df = stratified_sample_df(raw_df, n=int(args.stratified_limit), seed=int(cfg["project"]["seed"]))
+        print(
+            f"[Stage 1] Stratified pilot sample: {len(raw_df)} notes | "
+            f"glaucoma={raw_df['glaucoma'].value_counts().to_dict()} | "
+            f"race={raw_df['race'].value_counts().to_dict()}"
+        )
+    elif args.limit is not None:
         raw_df = raw_df.head(args.limit).copy()
 
     cleaned_df, clean_report = clean_fairvlmed_dataframe(raw_df)
@@ -71,8 +152,15 @@ def main() -> None:
         qc_cfg=s1.get("qc"),
     )
 
+    is_pilot = (args.stratified_limit is not None) or (args.limit is not None) or (args.run_name is not None)
     if args.smoke_test:
-        run_dir = resolve_run_dir(cfg["paths"]["output_dir"], "stage1", "translation_smoke", smoke_test=True)
+        run_dir = resolve_run_dir(cfg["paths"]["output_dir"], "stage1", args.run_name or "translation_smoke", smoke_test=True)
+        out_manifest = run_dir / "fairvlmed_paired_en_bn.csv"
+        review_path = run_dir / "human_review_sample.csv"
+        tok_path = run_dir / "token_length_report.json"
+    elif is_pilot:
+        pilot_name = args.run_name or f"pilot_{len(translated_df)}"
+        run_dir = resolve_run_dir(cfg["paths"]["output_dir"], "stage1", pilot_name, smoke_test=False)
         out_manifest = run_dir / "fairvlmed_paired_en_bn.csv"
         review_path = run_dir / "human_review_sample.csv"
         tok_path = run_dir / "token_length_report.json"
@@ -108,12 +196,19 @@ def main() -> None:
         tok_path.write_text(json.dumps(tok_report, indent=2), encoding="utf-8")
         print(f"[Stage 1] Token length report -> {tok_path}\n{json.dumps(tok_report, indent=2)}")
 
+    qc_summary = summarize_qc(translated_df)
+    elapsed_sec = round(time.perf_counter() - t0, 2)
+    print(f"[Stage 1] QC Summary ({elapsed_sec}s):\n{json.dumps(qc_summary, indent=2)}")
+
     (run_dir / "results.json").write_text(
         json.dumps(
             {
                 "stage": "stage1",
                 "cleaning_report": clean_report.to_dict(),
                 "n_translated": len(translated_df),
+                "elapsed_seconds": elapsed_sec,
+                "gpu_hours": round(elapsed_sec / 3600.0, 6),
+                "qc_summary": qc_summary,
                 "output_manifest": str(out_manifest),
                 "review_sheet_csv": str(review_path),
                 "token_report": tok_report,

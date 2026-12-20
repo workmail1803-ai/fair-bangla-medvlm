@@ -87,7 +87,7 @@ def load_fairvlmed_manifest(
     if col_label is None:
         raise ValueError("Dataset metadata must contain a glaucoma binary label column.")
     raw_label = out[col_label]
-    if raw_label.dtype == object:
+    if not pd.api.types.is_numeric_dtype(raw_label):
         out["glaucoma"] = (
             raw_label.astype(str)
             .str.strip()

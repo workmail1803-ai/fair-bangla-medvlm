@@ -31,6 +31,7 @@ param(
     [string]$Accelerator = "NvidiaTeslaT4",
     [string[]]$Commands = @(),
     [switch]$SkipDownloadDataset,
+    [switch]$MetadataOnly,
     [switch]$ParallelDualGpu,
     [switch]$DryRun
 )
@@ -139,6 +140,7 @@ Remove-Item $BundlePath -Force
 
 $CmdsJson = ConvertTo-Json -InputObject @($Commands) -Compress
 $DownloadFlag = if ($SkipDownloadDataset) { "False" } else { "True" }
+$MetadataOnlyFlag = if ($MetadataOnly) { "True" } else { "False" }
 $ParallelFlag = if ($ParallelDualGpu) { "True" } else { "False" }
 
 $RunnerScript = @"
@@ -155,6 +157,7 @@ import zipfile
 BUNDLE_B64 = "$BundleB64"
 COMMANDS = json.loads(r'''$CmdsJson''')
 DOWNLOAD_DATASET = $DownloadFlag
+METADATA_ONLY = $MetadataOnlyFlag
 PARALLEL_DUAL_GPU = $ParallelFlag
 
 WORK_DIR = pathlib.Path("/kaggle/working/thesis")
@@ -194,19 +197,22 @@ def main():
         "geomloss>=0.2.6",
         "fairlearn>=0.10.0",
         "sacrebleu>=2.4.0",
+        "sentence-transformers>=3.0.0",
         "sentencepiece>=0.2.0",
+        "protobuf>=5.29.0",
         "pyyaml>=6.0.1",
         "huggingface_hub>=0.24.0",
     ]
     run_stream([sys.executable, "-m", "pip", "install", "-q", *pkgs])
+    run_stream([sys.executable, "-m", "pip", "install", "-q", "--upgrade", "sentencepiece", "protobuf"])
     run_stream([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "-e", str(WORK_DIR)])
 
     if DOWNLOAD_DATASET:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
-        run_stream(
-            [sys.executable, "scripts/download_fairvlmed.py", "--out-dir", str(DATA_DIR)],
-            cwd=str(WORK_DIR),
-        )
+        dl_cmd = [sys.executable, "scripts/download_fairvlmed.py", "--out-dir", str(DATA_DIR)]
+        if METADATA_ONLY:
+            dl_cmd.append("--metadata-only")
+        run_stream(dl_cmd, cwd=str(WORK_DIR))
 
     if PARALLEL_DUAL_GPU and torch.cuda.device_count() >= 2 and len(COMMANDS) >= 2:
         print(f"[KaggleRunner] Launching {len(COMMANDS)} commands across 2 GPUs in waves of 2...", flush=True)

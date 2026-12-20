@@ -3,14 +3,14 @@
 > **Read this first. Update it last.** Rewrite the snapshot sections every session (do not append). History goes in [SESSION_LOG.md](SESSION_LOG.md).
 > If this file disagrees with `python scripts/thesis_status.py`, the filesystem wins. Fix this file.
 
-**Last updated:** 2026-12-20 21:25 (+06) · **by session:** S-004 · **git HEAD at update:** `c5f0226` (S-004 report, Kaggle launcher, and tracking docs ready to commit locally)
+**Last updated:** 2026-12-20 22:12 (+06) · **by session:** S-004 · **git HEAD at update:** `9b358b8` (queuing P3-T02 500-note Bangla pilot on Kaggle Private GPU under ADR-016)
 
 ---
 
 ## 1. Where we are
 
 - **Phase:** **Phase 1 DONE & Gate G-P1 PASSED** (`17/17` P1 tasks `DONE`). **Phase 2 DONE (`4/4` tasks `DONE`: `P2-T01`–`P2-T04`)** — our 3-seed FairCLIP reproduction (`R-003`) and supervisor-ready report [docs/reports/G0_reproduction.md](../reports/G0_reproduction.md) are complete, with Gate **G0** in `REVIEW` awaiting team + supervisor sign-off on `ADR-015`.
-- **Active task:** none. Ready for supervisor meeting with real verified numbers (`R-002` + `R-003`) and awaiting brief human sign-offs (`H1` / `ADR-015`, `H5` glossary medical review) to unlock Phase 3 (`P3-T02` 500-note Bangla pilot translation) and Phase 4 (`P4` Stage 2 audit).
+- **Active task:** **`P3-T02`** (500-note stratified Bangla + BN-CM + BT-EN pilot translation queued on Kaggle Private GPU `nafishossainmomen/fair-bangla-vlm-pilot-500`, authorized by user override `ADR-016`). Supervisor meeting ready with `G0_supervisor_report.pdf` + `bangla_simple_guide.pdf`.
 - **One-line status:** 3-seed FairCLIP reproduction (`R-003`, Protocol P1, validation-only selection, `1.48` T4 GPU-hrs, `git_dirty: false`) achieved **68.22 ± 3.90% test AUC** (`−2.02 pp` vs test-selected FairCLIP Table 3, `+17.3 pp` over off-the-shelf CLIP `R-002`) and **66.29 ± 3.62% Race ES-AUC** (`+0.79 pp` above FairCLIP Table 3); Kaggle free GPU CLI (`30.00 hrs/week` `T4 × 2`) is also connected and dry-run verified.
 
 ## 2. Next up (in order; dependencies are satisfied or awaiting human sign-off)
