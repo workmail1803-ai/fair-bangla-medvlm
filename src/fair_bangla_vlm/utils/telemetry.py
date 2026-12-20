@@ -19,6 +19,7 @@ class RunTelemetry:
     total_params: int
     trainable_params: int
     trainable_param_pct: float
+    trainable_params_by_encoder: dict[str, int]
     elapsed_seconds: float
     gpu_hours: float
 
@@ -56,6 +57,19 @@ def count_parameters(model: nn.Module) -> tuple[int, int, float]:
     return total, trainable, pct
 
 
+def count_parameters_by_encoder(model: nn.Module) -> dict[str, int]:
+    """Return trainable parameter counts broken down into vision, text, and other encoders (P1-T06)."""
+    from fair_bangla_vlm.models.lora_adapter import classify_encoder_module
+
+    counts = {"vision": 0, "text": 0, "other": 0}
+    for name, p in model.named_parameters():
+        if not p.requires_grad:
+            continue
+        enc = classify_encoder_module(name)
+        counts[enc] = counts.get(enc, 0) + int(p.numel())
+    return counts
+
+
 class GPUTelemetryTracker:
     """Tracks peak VRAM and wall-clock GPU-hours for environmental & efficiency reporting."""
 
@@ -72,6 +86,7 @@ class GPUTelemetryTracker:
     def finish(self, model: nn.Module) -> RunTelemetry:
         elapsed = time.perf_counter() - (self._start_time or time.perf_counter())
         total_params, trainable_params, pct = count_parameters(model)
+        by_encoder = count_parameters_by_encoder(model)
 
         if self.device.type == "cuda":
             torch.cuda.synchronize(self.device)
@@ -96,6 +111,7 @@ class GPUTelemetryTracker:
             total_params=total_params,
             trainable_params=trainable_params,
             trainable_param_pct=round(pct, 4),
+            trainable_params_by_encoder=by_encoder,
             elapsed_seconds=round(elapsed, 2),
             gpu_hours=round(gpu_hours, 6),
         )

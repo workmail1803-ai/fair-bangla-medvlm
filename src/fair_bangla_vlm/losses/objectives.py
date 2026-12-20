@@ -82,6 +82,7 @@ class Stage3Objective(nn.Module):
         variance_weight: float = 0.5,
         mi_weight: float = 0.1,
         embed_dim: int = 512,
+        fairclip_attribute: str = "race",
     ) -> None:
         super().__init__()
         self.method = method.lower()
@@ -89,6 +90,7 @@ class Stage3Objective(nn.Module):
         self.lambda_cl = float(lambda_cl)
         self.variance_weight = float(variance_weight)
         self.mi_weight = float(mi_weight)
+        self.fairclip_attribute = str(fairclip_attribute)
 
         self.sinkhorn = MultiAttributeSinkhornLoss(
             blur=sinkhorn_blur,
@@ -111,13 +113,44 @@ class Stage3Objective(nn.Module):
         self,
         img_emb: torch.Tensor,
         txt_en_emb: torch.Tensor,
-        txt_bn_emb: torch.Tensor,
+        txt_bn_emb: torch.Tensor | None,
         logit_scale: torch.Tensor,
         batch_attributes: dict[str, list[str]],
     ) -> tuple[torch.Tensor, dict[str, float]]:
-        """Compute total training loss and scalar diagnostics for paired mini-batch."""
+        """Compute total training loss and scalar diagnostics for paired (or EN-only FairCLIP) mini-batch."""
         bs = img_emb.shape[0]
         loss_en_vec, scores_en = clip_contrastive_loss_per_sample(img_emb, txt_en_emb, logit_scale)
+
+        # ADR-005 / P1-T04: FairCLIP reproduction trains strictly on EN notes with single-attribute OT
+        if self.method == "fairclip_repro":
+            l_clip = loss_en_vec.mean()
+            target_attr = self.fairclip_attribute
+            if target_attr not in batch_attributes:
+                raise ValueError(
+                    f"fairclip_repro requires attribute '{target_attr}' in batch_attributes (got {list(batch_attributes)})."
+                )
+            raw_vals = [str(v).strip() for v in batch_attributes[target_attr]]
+            valid_idx = [i for i, v in enumerate(raw_vals) if v.lower() not in ("unknown", "nan", "")]
+            if len(valid_idx) >= 2 * self.sinkhorn.min_group_size:
+                idx_t = torch.tensor(valid_idx, device=img_emb.device, dtype=torch.long)
+                valid_scores = scores_en[idx_t]
+                valid_vals = [raw_vals[i] for i in valid_idx]
+                l_ot, ot_details = self.sinkhorn(valid_scores, {target_attr: valid_vals})
+            else:
+                l_ot = torch.zeros((), device=img_emb.device, dtype=torch.float32)
+                ot_details = {f"active_groups_{target_attr}": 0.0, "active_groups_total": 0.0}
+            total = l_clip + self.lambda_ot * l_ot
+            diag = {
+                "loss_total": float(total.detach().item()),
+                "loss_clip": float(l_clip.detach().item()),
+                "loss_ot": float(l_ot.detach().item()),
+                "loss_cl": 0.0,
+                **{f"ot_{k}": v for k, v in ot_details.items()},
+            }
+            return total, diag
+
+        if txt_bn_emb is None:
+            raise ValueError(f"Method '{self.method}' requires paired Bangla embeddings (`txt_bn_emb`).")
         loss_bn_vec, scores_bn = clip_contrastive_loss_per_sample(img_emb, txt_bn_emb, logit_scale)
 
         # Paired batch concatenating EN and BN views (same image, paired notes)

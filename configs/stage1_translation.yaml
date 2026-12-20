@@ -10,7 +10,17 @@ stage1:
   batch_size: 32
   max_source_length: 256
   max_target_length: 256
-  back_translation_threshold: 0.65   # Flag notes whose EN<->BT similarity falls below threshold
+  back_translation_threshold: 0.55   # Legacy F1 floor; full combined rules live under `qc:`
+  qc:
+    min_chrf_pp: 45.0
+    min_bt_f1: 0.55
+    min_labse_cosine: 0.75
+    min_glossary_score: 0.75
+    flag_on_negation_mismatch: true
+    flag_on_laterality_mismatch: true
+    flag_on_number_loss: true
+    labse_model: sentence-transformers/LaBSE
+    use_labse: true
   review_sample_size: 200            # Stratified sample for human reviewer protocol (Appendix B.2)
   clip_token_limit: 77               # Standard CLIP max context length (76 usable tokens)
   output_manifest: data/processed/fairvlmed_paired_en_bn.csv

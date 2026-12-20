@@ -1,0 +1,60 @@
+# Meaning-Equivalent Prompt Ensembles for Protocol P1 Zero-Shot Evaluation (P1-T02)
+# Status: DRAFTED BY AI — awaiting native Bangla speaker equivalence sign-off (H3) before freezing in an ADR.
+# Rule: Every template i in `bn` and `bn_cm` must carry the exact same semantic content as template i in `en`
+# (no extra clinical words like "fundus" unless present in the paired EN template).
+
+# Verbatim FairCLIP CVPR 2024 prompt pair (ADR-005, used exclusively for G0 FairCLIP reproduction)
+en_fairclip:
+  negative:
+    - "A photo of non-glaucoma"
+  positive:
+    - "A photo of glaucoma"
+
+# Meaning-equivalent 6-template ensembles for cross-lingual EN vs BN vs BN-CM comparisons
+en:
+  negative:
+    - "A retinal fundus image without glaucoma"
+    - "A scanning laser ophthalmoscopy image showing a healthy eye without glaucoma"
+    - "An eye fundus scan with no signs of glaucoma"
+    - "A retinal image of a patient without glaucoma"
+    - "A fundus photograph showing a normal optic disc without glaucoma"
+    - "A clinical eye scan indicating no glaucoma"
+  positive:
+    - "A retinal fundus image with glaucoma"
+    - "A scanning laser ophthalmoscopy image showing an eye with glaucoma"
+    - "An eye fundus scan with signs of glaucoma"
+    - "A retinal image of a patient with glaucoma"
+    - "A fundus photograph showing optic disc damage from glaucoma"
+    - "A clinical eye scan indicating glaucoma"
+
+bn:
+  negative:
+    - "গ্লুকোমা বিহীন একটি রেটিনাল ফান্ডাস ছবি"
+    - "গ্লুকোমা ছাড়া একটি সুস্থ চোখের স্ক্যানিং লেজার অপথ্যালমোস্কোপি ছবি"
+    - "গ্লুকোমার কোনো লক্ষণ না থাকা একটি চোখের ফান্ডাস স্ক্যান"
+    - "গ্লুকোমা বিহীন একজন রোগীর রেটিনাল ছবি"
+    - "গ্লুকোমা ছাড়া স্বাভাবিক অপটিক ডিস্ক দেখানো একটি ফান্ডাস ছবি"
+    - "গ্লুকোমা নেই নির্দেশকারী একটি ক্লিনিক্যাল চোখের স্ক্যান"
+  positive:
+    - "গ্লুকোমা সহ একটি রেটিনাল ফান্ডাস ছবি"
+    - "গ্লুকোমা আক্রান্ত একটি চোখের স্ক্যানিং লেজার অপথ্যালমোস্কোপি ছবি"
+    - "গ্লুকোমার লক্ষণ থাকা একটি চোখের ফান্ডাস স্ক্যান"
+    - "গ্লুকোমা আক্রান্ত একজন রোগীর রেটিনাল ছবি"
+    - "গ্লুকোমার কারণে অপটিক ডিস্কের ক্ষতি দেখানো একটি ফান্ডাস ছবি"
+    - "গ্লুকোমা নির্দেশকারী একটি ক্লিনিক্যাল চোখের স্ক্যান"
+
+bn_cm:
+  negative:
+    - "glaucoma বিহীন একটি retinal fundus ছবি"
+    - "glaucoma ছাড়া একটি সুস্থ চোখের scanning laser ophthalmoscopy ছবি"
+    - "glaucoma-এর কোনো লক্ষণ না থাকা একটি চোখের fundus scan"
+    - "glaucoma বিহীন একজন রোগীর retinal ছবি"
+    - "glaucoma ছাড়া স্বাভাবিক optic disc দেখানো একটি fundus ছবি"
+    - "glaucoma নেই নির্দেশকারী একটি clinical eye scan"
+  positive:
+    - "glaucoma সহ একটি retinal fundus ছবি"
+    - "glaucoma আক্রান্ত একটি চোখের scanning laser ophthalmoscopy ছবি"
+    - "glaucoma-এর লক্ষণ থাকা একটি চোখের fundus scan"
+    - "glaucoma আক্রান্ত একজন রোগীর retinal ছবি"
+    - "glaucoma-এর কারণে optic disc-এর ক্ষতি দেখানো একটি fundus ছবি"
+    - "glaucoma নির্দেশকারী একটি clinical eye scan"

@@ -1,187 +1,122 @@
 {
   "metadata": {
-    "name": "Glaucoma Ophthalmology English-Bangla Clinical Glossary",
-    "version": "0.1.0",
-    "purpose": "Consistent clinical terminology for Stage 1 translation of Harvard-FairVLMed notes into Bangla",
-    "notes": "Review and refine with clinical ophthalmology volunteers during Pre-thesis II (Appendix B.2)."
+    "name": "Glaucoma Ophthalmology English-Bangla Clinical Glossary (Expanded)",
+    "version": "1.0.0-review",
+    "purpose": "Consistent clinical terminology for Stage 1 EN->BN translation and BN-CM code-mixed generation on Harvard-FairVLMed (P3-T01)",
+    "review_status": "DRAFTED BY AI from 10,000 Harvard-FairVLMed GPT-4 summaries; awaiting medically trained Bangla speaker review (H5)"
   },
   "terms": [
-    {
-      "en": "glaucoma",
-      "bn": "গ্লুকোমা",
-      "critical": true
-    },
-    {
-      "en": "primary open-angle glaucoma",
-      "bn": "প্রাথমিক ওপেন-অ্যাঙ্গেল গ্লুকোমা",
-      "critical": true
-    },
-    {
-      "en": "normal-tension glaucoma",
-      "bn": "নরমাল-টেনশন গ্লুকোমা",
-      "critical": true
-    },
-    {
-      "en": "angle-closure glaucoma",
-      "bn": "অ্যাঙ্গেল-ক্লোজার গ্লুকোমা",
-      "critical": true
-    },
-    {
-      "en": "glaucoma suspect",
-      "bn": "সন্দেহভাজন গ্লুকোমা",
-      "critical": true
-    },
-    {
-      "en": "ocular hypertension",
-      "bn": "চোখের উচ্চচাপ",
-      "critical": true
-    },
-    {
-      "en": "intraocular pressure",
-      "bn": "ইন্ট্রাঅকুলার চাপ",
-      "aliases": ["IOP"],
-      "critical": true
-    },
-    {
-      "en": "cup-to-disc ratio",
-      "bn": "কাপ-টু-ডিস্ক অনুপাত",
-      "aliases": ["C/D ratio", "CDR", "vCDR", "vertical cup-to-disc ratio"],
-      "critical": true
-    },
-    {
-      "en": "optic disc",
-      "bn": "অপটিক ডিস্ক",
-      "aliases": ["optic nerve head", "ONH"],
-      "critical": true
-    },
-    {
-      "en": "optic nerve",
-      "bn": "অপটিক নার্ভ",
-      "critical": true
-    },
-    {
-      "en": "optic neuropathy",
-      "bn": "অপটিক নিউরোপ্যাথি",
-      "critical": true
-    },
-    {
-      "en": "cupping",
-      "bn": "কাপিং",
-      "critical": true
-    },
-    {
-      "en": "neuroretinal rim",
-      "bn": "নিউরোরেটিনাল রিম",
-      "critical": false
-    },
-    {
-      "en": "retinal nerve fiber layer",
-      "bn": "রেটিনাল নার্ভ ফাইবার লেয়ার",
-      "aliases": ["RNFL"],
-      "critical": true
-    },
-    {
-      "en": "visual field",
-      "bn": "ভিজ্যুয়াল ফিল্ড",
-      "aliases": ["VF"],
-      "critical": true
-    },
-    {
-      "en": "visual field defect",
-      "bn": "ভিজ্যুয়াল ফিল্ড ত্রুটি",
-      "critical": true
-    },
-    {
-      "en": "scotoma",
-      "bn": "স্কোটোমা",
-      "critical": true
-    },
-    {
-      "en": "fundus",
-      "bn": "ফান্ডাস",
-      "critical": false
-    },
-    {
-      "en": "scanning laser ophthalmoscopy",
-      "bn": "স্ক্যানিং লেজার অপথ্যালমোস্কোপি",
-      "aliases": ["SLO"],
-      "critical": false
-    },
-    {
-      "en": "optical coherence tomography",
-      "bn": "অপটিক্যাল কোহেরেন্স টমোগ্রাফি",
-      "aliases": ["OCT"],
-      "critical": false
-    },
-    {
-      "en": "visual acuity",
-      "bn": "দৃষ্টিশক্তি",
-      "aliases": ["VA", "BCVA"],
-      "critical": true
-    },
-    {
-      "en": "right eye",
-      "bn": "ডান চোখ",
-      "aliases": ["OD"],
-      "critical": true
-    },
-    {
-      "en": "left eye",
-      "bn": "বাম চোখ",
-      "aliases": ["OS"],
-      "critical": true
-    },
-    {
-      "en": "both eyes",
-      "bn": "উভয় চোখ",
-      "aliases": ["OU"],
-      "critical": true
-    },
-    {
-      "en": "macula",
-      "bn": "ম্যাকুলা",
-      "critical": false
-    },
-    {
-      "en": "retina",
-      "bn": "রেটিনা",
-      "critical": false
-    },
-    {
-      "en": "cataract",
-      "bn": "ছানি",
-      "critical": false
-    },
-    {
-      "en": "diabetic retinopathy",
-      "bn": "ডায়াবেটিক রেটিনোপ্যাথি",
-      "critical": true
-    },
-    {
-      "en": "disc hemorrhage",
-      "bn": "ডিস্ক রক্তক্ষরণ",
-      "critical": true
-    },
-    {
-      "en": "peripapillary atrophy",
-      "bn": "পেরিপ্যাপিলারি অ্যাট্রফি",
-      "critical": false
-    },
-    {
-      "en": "anterior chamber",
-      "bn": "অ্যান্টেরিয়র চেম্বার",
-      "critical": false
-    },
-    {
-      "en": "trabeculectomy",
-      "bn": "ট্র্যাবেকুলেকটমি",
-      "critical": false
-    },
-    {
-      "en": "mean deviation",
-      "bn": "মিন ডেভিয়েশন",
-      "aliases": ["MD"],
-      "critical": true
-    }
+    {"en": "glaucoma", "bn": "গ্লুকোমা", "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "primary open-angle glaucoma", "bn": "প্রাথমিক ওপেন-অ্যাঙ্গেল গ্লুকোমা", "aliases": ["POAG", "open-angle glaucoma", "OAG"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "normal-tension glaucoma", "bn": "নরমাল-টেনশন গ্লুকোমা", "aliases": ["NTG", "low-tension glaucoma"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "angle-closure glaucoma", "bn": "অ্যাঙ্গেল-ক্লোজার গ্লুকোমা", "aliases": ["PACG", "primary angle-closure glaucoma", "closed-angle glaucoma"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "primary angle-closure suspect", "bn": "প্রাথমিক অ্যাঙ্গেল-ক্লোজার সন্দেহভাজন", "aliases": ["PACS", "narrow angle suspect"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "glaucoma suspect", "bn": "সন্দেহভাজন গ্লুকোমা", "aliases": ["suspected glaucoma", "borderline glaucoma"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "pseudoexfoliation glaucoma", "bn": "সিউডোএক্সফোলিয়েশন গ্লুকোমা", "aliases": ["PXG", "PEX glaucoma", "exfoliation glaucoma"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "pigmentary glaucoma", "bn": "পিগমেন্টারি গ্লুকোমা", "aliases": ["pigment dispersion syndrome", "PDS"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "neovascular glaucoma", "bn": "নিওভাসকুলার গ্লুকোমা", "aliases": ["NVG"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "uveitic glaucoma", "bn": "ইউভেইটিক গ্লুকোমা", "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "steroid-induced glaucoma", "bn": "স্টেরয়েড-জনিত গ্লুকোমা", "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "ocular hypertension", "bn": "চোখের উচ্চচাপ", "aliases": ["OHTN", "OHT"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "intraocular pressure", "bn": "ইন্ট্রাঅকুলার চাপ", "aliases": ["IOP", "eye pressure"], "category": "measurement", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "maximum intraocular pressure", "bn": "সর্বোচ্চ ইন্ট্রাঅকুলার চাপ", "aliases": ["Tmax", "max IOP"], "category": "measurement", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "target intraocular pressure", "bn": "লক্ষ্যমাত্রা ইন্ট্রাঅকুলার চাপ", "aliases": ["target IOP"], "category": "measurement", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "central corneal thickness", "bn": "কেন্দ্রীয় কর্নিয়াল পুরুত্ব", "aliases": ["CCT", "pachymetry"], "category": "measurement", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "cup-to-disc ratio", "bn": "কাপ-টু-ডিস্ক অনুপাত", "aliases": ["C/D ratio", "C/D", "CDR", "vCDR", "vertical cup-to-disc ratio"], "category": "measurement", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "cupping", "bn": "কাপিং", "aliases": ["optic disc cupping", "excavation"], "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "optic disc", "bn": "অপটিক ডিস্ক", "aliases": ["optic nerve head", "ONH"], "category": "anatomy", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "optic nerve", "bn": "অপটিক নার্ভ", "category": "anatomy", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "optic neuropathy", "bn": "অপটিক নিউরোপ্যাথি", "aliases": ["glaucomatous optic neuropathy", "GON"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "optic atrophy", "bn": "অপটিক অ্যাট্রফি", "aliases": ["optic disc pallor", "pallor"], "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "optic nerve head drusen", "bn": "অপটিক নার্ভ হেড ড্রুসেন", "aliases": ["optic disc drusen"], "category": "finding", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "neuroretinal rim", "bn": "নিউরোরেটিনাল রিম", "aliases": ["NRR", "rim thinning"], "category": "anatomy", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "notching", "bn": "নচিং", "aliases": ["focal notch", "rim notch"], "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "retinal nerve fiber layer", "bn": "রেটিনাল নার্ভ ফাইবার লেয়ার", "aliases": ["RNFL", "NFL"], "category": "anatomy", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "RNFL thinning", "bn": "আরএনএফএল পাতলা হওয়া", "aliases": ["retinal nerve fiber layer thinning", "nerve fiber thinning"], "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "ganglion cell complex", "bn": "গ্যাংলিয়ন সেল কমপ্লেক্স", "aliases": ["GCC", "GCL", "ganglion cell layer"], "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "visual field", "bn": "ভিজ্যুয়াল ফিল্ড", "aliases": ["VF", "HVF", "Humphrey visual field"], "category": "test", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "visual field defect", "bn": "ভিজ্যুয়াল ফিল্ড ত্রুটি", "aliases": ["visual field loss", "VF defect", "HVF defect"], "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "scotoma", "bn": "স্কোটোমা", "aliases": ["paracentral scotoma", "arcuate scotoma"], "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "arcuate defect", "bn": "আর্কুয়েট ত্রুটি", "aliases": ["superior arcuate", "inferior arcuate"], "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "nasal step", "bn": "নাজাল স্টেপ", "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "mean deviation", "bn": "মিন ডেভিয়েশন", "aliases": ["MD"], "category": "measurement", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "pattern standard deviation", "bn": "প্যাটার্ন স্ট্যান্ডার্ড ডেভিয়েশন", "aliases": ["PSD"], "category": "measurement", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "visual field index", "bn": "ভিজ্যুয়াল ফিল্ড ইনডেক্স", "aliases": ["VFI"], "category": "measurement", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "fundus", "bn": "ফান্ডাস", "aliases": ["fundus exam", "dilated fundus exam", "DFE"], "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "scanning laser ophthalmoscopy", "bn": "স্ক্যানিং লেজার অপথ্যালমোস্কোপি", "aliases": ["SLO"], "category": "imaging", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "optical coherence tomography", "bn": "অপটিক্যাল কোহেরেন্স টমোগ্রাফি", "aliases": ["OCT"], "category": "imaging", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "gonioscopy", "bn": "গনিওস্কোপি", "aliases": ["gonio"], "category": "test", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "slit lamp examination", "bn": "স্লিট ল্যাম্প পরীক্ষা", "aliases": ["SLE", "slit lamp"], "category": "test", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "tonometry", "bn": "টোনোমেট্রি", "aliases": ["applanation tonometry", "Goldmann"], "category": "test", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "narrow angles", "bn": "সংকীর্ণ অ্যাঙ্গেল", "aliases": ["narrow angle", "occludable angle"], "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "open angles", "bn": "উন্মুক্ত অ্যাঙ্গেল", "aliases": ["open angle"], "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "anterior chamber", "bn": "অ্যান্টেরিয়র চেম্বার", "aliases": ["AC"], "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "trabecular meshwork", "bn": "ট্র্যাবেকুলার মেশওয়ার্ক", "aliases": ["TM"], "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "scleral spur", "bn": "স্ক্লেরাল স্পার", "aliases": ["SS"], "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "ciliary body band", "bn": "সিলিয়ারি বডি ব্যান্ড", "aliases": ["CBB"], "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "cornea", "bn": "কর্নিয়া", "aliases": ["corneal"], "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "iris", "bn": "আইরিস", "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "pupil", "bn": "পিউপিল", "aliases": ["pupils", "RAPD", "afferent pupillary defect"], "category": "anatomy", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "macula", "bn": "ম্যাকুলা", "aliases": ["macular"], "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "retina", "bn": "রেটিনা", "aliases": ["retinal"], "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "fovea", "bn": "ফোভিয়া", "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "vitreous", "bn": "ভিট্রিয়াস", "category": "anatomy", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "posterior vitreous detachment", "bn": "পোস্টেরিয়র ভিট্রিয়াস ডিটাচমেন্ট", "aliases": ["PVD"], "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "retinal detachment", "bn": "রেটিনাল ডিটাচমেন্ট", "aliases": ["RD"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "epiretinal membrane", "bn": "এপিরেটিনাল মেমব্রেন", "aliases": ["ERM"], "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "age-related macular degeneration", "bn": "বয়সজনিত ম্যাকুলার ডিজেনারেশন", "aliases": ["AMD", "ARMD", "macular degeneration"], "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "diabetic retinopathy", "bn": "ডায়াবেটিক রেটিনোপ্যাথি", "aliases": ["NPDR", "PDR"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "macular edema", "bn": "ম্যাকুলার ইডিমা", "aliases": ["CME", "DME"], "category": "finding", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "retinal vein occlusion", "bn": "রেটিনাল ভেইন অক্লুশন", "aliases": ["CRVO", "BRVO"], "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "non-arteritic anterior ischemic optic neuropathy", "bn": "নন-আর্টারাইটিক অ্যান্টেরিয়র ইস্কেমিক অপটিক নিউরোপ্যাথি", "aliases": ["NAION", "AION"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "idiopathic intracranial hypertension", "bn": "ইডিওপ্যাথিক ইন্ট্রাক্র্যানিয়াল হাইপারটেনশন", "aliases": ["IIH", "papilledema"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "disc hemorrhage", "bn": "ডিস্ক রক্তক্ষরণ", "aliases": ["Drance hemorrhage", "optic disc hemorrhage"], "category": "finding", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "peripapillary atrophy", "bn": "পেরিপ্যাপিলারি অ্যাট্রফি", "aliases": ["PPA"], "category": "finding", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "asymmetry", "bn": "অসমতা", "aliases": ["cup asymmetry", "optic disc asymmetry"], "category": "finding", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "cataract", "bn": "ছানি", "aliases": ["cataracts", "nuclear sclerosis", "NSC"], "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "pseudophakia", "bn": "সিউডোফাকিয়া", "aliases": ["PCIOL", "IOL", "intraocular lens"], "category": "finding", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "posterior capsular opacification", "bn": "পোস্টেরিয়র ক্যাপসুলার ওপাসিফিকেশন", "aliases": ["PCO"], "category": "finding", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "dry eye syndrome", "bn": "শুষ্ক চোখ সিনড্রোম", "aliases": ["DES", "dry eye", "dry eyes"], "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "meibomian gland dysfunction", "bn": "মেইবোমিয়ান গ্রন্থি কর্মহীনতা", "aliases": ["MGD"], "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "blepharitis", "bn": "ব্লেফারাইটিস", "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "refractive error", "bn": "প্রতিসরণ ত্রুটি", "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "myopia", "bn": "মায়োপিয়া", "aliases": ["high myopia", "myopic"], "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "hyperopia", "bn": "হাইপারোপিয়া", "aliases": ["hyperopic"], "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "astigmatism", "bn": "অ্যাস্টিগম্যাটিজম", "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "presbyopia", "bn": "প্রেসবিওপিয়া", "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "amblyopia", "bn": "অ্যাম্বলিওপিয়া", "category": "diagnosis", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "diplopia", "bn": "ডিপ্লোপিয়া", "aliases": ["double vision"], "category": "symptom", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "floaters", "bn": "ফ্লোটারস", "aliases": ["flashes and floaters"], "category": "symptom", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "visual acuity", "bn": "দৃষ্টিশক্তি", "aliases": ["VA", "BCVA"], "category": "measurement", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "vision loss", "bn": "দৃষ্টিশক্তি হ্রাস", "aliases": ["blurry vision", "blurred vision", "decreased vision"], "category": "symptom", "critical": true, "keep_in_en_for_cm": false},
+    {"en": "blindness", "bn": "অন্ধত্ব", "aliases": ["legal blindness"], "category": "diagnosis", "critical": true, "keep_in_en_for_cm": false},
+    {"en": "selective laser trabeculoplasty", "bn": "সিলেক্টিভ লেজার ট্র্যাবেকুলোপ্লাস্টি", "aliases": ["SLT", "ALT"], "category": "procedure", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "laser peripheral iridotomy", "bn": "লেজার পেরিফেরাল ইরিডোটমি", "aliases": ["LPI"], "category": "procedure", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "YAG capsulotomy", "bn": "ইয়্যাগ ক্যাপসুলোটমি", "aliases": ["YAG"], "category": "procedure", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "trabeculectomy", "bn": "ট্র্যাবেকুলেকটমি", "aliases": ["filtering surgery", "bleb"], "category": "procedure", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "Baerveldt glaucoma implant", "bn": "বেয়ারভেল্ডট গ্লুকোমা ইমপ্লান্ট", "aliases": ["BGI", "tube shunt", "glaucoma drainage device", "GDD"], "category": "procedure", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "Ahmed glaucoma valve", "bn": "আহমেদ গ্লুকোমা ভালভ", "aliases": ["AGV", "Ahmed valve"], "category": "procedure", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "minimally invasive glaucoma surgery", "bn": "মিনিমালি ইনভেসিভ গ্লুকোমা সার্জারি", "aliases": ["MIGS", "iStent", "Xen gel stent"], "category": "procedure", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "cataract surgery", "bn": "ছানি অস্ত্রোপচার", "aliases": ["phacoemulsification", "CE/IOL"], "category": "procedure", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "latanoprost", "bn": "ল্যাটানোপ্রস্ট", "aliases": ["Xalatan"], "category": "medication", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "bimatoprost", "bn": "বিমাটোপ্রস্ট", "aliases": ["Lumigan"], "category": "medication", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "travoprost", "bn": "ট্র্যাভোপ্রস্ট", "aliases": ["Travatan"], "category": "medication", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "timolol", "bn": "টিমোলল", "aliases": ["Combigan", "Cosopt"], "category": "medication", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "brimonidine", "bn": "ব্রিমোনিডিন", "aliases": ["Alphagan"], "category": "medication", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "dorzolamide", "bn": "ডরজোলামাইড", "aliases": ["Trusopt"], "category": "medication", "critical": true, "keep_in_en_for_cm": true},
+    {"en": "brinzolamide", "bn": "ব্রিনজোলামাইড", "aliases": ["Azopt"], "category": "medication", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "netarsudil", "bn": "নেটারসুডিল", "aliases": ["Rhopressa", "Rocklatan"], "category": "medication", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "pilocarpine", "bn": "পাইলোকার্পিন", "category": "medication", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "acetazolamide", "bn": "অ্যাসিটাজোলামাইড", "aliases": ["Diamox"], "category": "medication", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "prostaglandin analog", "bn": "প্রোস্টাগ্ল্যান্ডিন অ্যানালগ", "aliases": ["PGA"], "category": "medication", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "eye drops", "bn": "চোখের ড্রপ", "aliases": ["topical drops", "glaucoma drops"], "category": "medication", "critical": false, "keep_in_en_for_cm": false},
+    {"en": "hypertension", "bn": "উচ্চ রক্তচাপ", "aliases": ["HTN"], "category": "comorbidity", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "diabetes mellitus", "bn": "ডায়াবেটিস", "aliases": ["DM", "diabetes"], "category": "comorbidity", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "giant cell arteritis", "bn": "জায়ান্ট সেল আর্টারাইটিস", "aliases": ["GCA"], "category": "comorbidity", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "multiple sclerosis", "bn": "মাল্টিপল স্ক্লেরোসিস", "aliases": ["MS"], "category": "comorbidity", "critical": false, "keep_in_en_for_cm": true},
+    {"en": "family history of glaucoma", "bn": "গ্লুকোমার পারিবারিক ইতিহাস", "aliases": ["FHX of glaucoma", "family history"], "category": "history", "critical": true, "keep_in_en_for_cm": false},
+    {"en": "right eye", "bn": "ডান চোখ", "aliases": ["OD"], "category": "laterality", "critical": true, "keep_in_en_for_cm": false},
+    {"en": "left eye", "bn": "বাম চোখ", "aliases": ["OS"], "category": "laterality", "critical": true, "keep_in_en_for_cm": false},
+    {"en": "both eyes", "bn": "উভয় চোখ", "aliases": ["OU", "bilateral"], "category": "laterality", "critical": true, "keep_in_en_for_cm": false}
   ]
 }

@@ -35,6 +35,21 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::Open($BundlePath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
+    # Inject local git provenance snapshot so remote Colab runs record exact commit & dirty flag
+    $gitCommit = (git -C $RepoRoot rev-parse HEAD 2>$null)
+    $gitDirty = [bool](git -C $RepoRoot status --porcelain 2>$null)
+    if ($gitCommit) {
+        $provJson = @{
+            git_commit = $gitCommit.Trim()
+            git_commit_short = $gitCommit.Trim().Substring(0, [Math]::Min(7, $gitCommit.Trim().Length))
+            git_dirty = $gitDirty
+        } | ConvertTo-Json -Compress
+        $provTmp = Join-Path $env:TEMP "thesis_git_provenance.json"
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($provTmp, $provJson, $utf8NoBom)
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $provTmp, ".git_provenance.json") | Out-Null
+    }
+
     $includePaths = @("src", "configs", "scripts", "data\glossary", "requirements-colab.txt", "pyproject.toml")
     foreach ($rel in $includePaths) {
         $full = Join-Path $RepoRoot $rel
@@ -71,11 +86,11 @@ if ($LASTEXITCODE -ne 0) { throw "Failed to upload bundle." }
 
 if (-not $SkipInstall) {
     Write-Host "[4/5] Bootstrapping Colab GPU runtime & installing packages..." -ForegroundColor Cyan
-    colab exec -s $Session -f (Join-Path $RepoRoot "scripts\colab_setup.py")
+    colab exec --timeout 1800 -s $Session -f (Join-Path $RepoRoot "scripts\colab_setup.py")
     if ($LASTEXITCODE -ne 0) { throw "Colab setup failed." }
 } else {
     $unpackCode = "import zipfile, pathlib; zipfile.ZipFile('/content/thesis_bundle.zip').extractall('/content/thesis'); print('Synced /content/thesis')"
-    $unpackCode | colab exec -s $Session
+    $unpackCode | colab exec --timeout 600 -s $Session
 }
 
 if ($DownloadDataset) {
@@ -91,7 +106,7 @@ rc = proc.wait()
 if rc != 0:
     raise RuntimeError(f'Dataset download failed with exit code {rc}')
 "@
-    $dlPy | colab exec -s $Session
+    $dlPy | colab exec --timeout 1800 -s $Session
     if ($LASTEXITCODE -ne 0) { throw "Remote dataset download failed." }
 }
 
@@ -116,7 +131,7 @@ rc = proc.wait()
 if rc != 0:
     raise RuntimeError(f'Remote script failed with exit code {rc}')
 "@
-    $execPy | colab exec -s $Session
+    $execPy | colab exec --timeout 1800 -s $Session
     if ($LASTEXITCODE -ne 0) { throw "Remote execution failed." }
 
     # Pack and download outputs back to local d:\Thesis\outputs
@@ -127,7 +142,7 @@ if out.exists():
     shutil.make_archive('/content/thesis_outputs', 'zip', out)
     print('Packed /content/thesis_outputs.zip')
 "@
-    $packPy | colab exec -s $Session
+    $packPy | colab exec --timeout 600 -s $Session
     $localZip = Join-Path $RepoRoot "outputs\colab_outputs.zip"
     New-Item -ItemType Directory -Force -Path (Join-Path $RepoRoot "outputs") | Out-Null
     colab download -s $Session /content/thesis_outputs.zip $localZip

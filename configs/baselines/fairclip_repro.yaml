@@ -1,0 +1,53 @@
+# FairCLIP Reproduction Baseline Config (P1-T04 / P2-T03 / ADR-005)
+# Matches Luo et al. (CVPR 2024) hyperparameters on EN GPT-4 summaries with single-attribute Sinkhorn OT,
+# while enforcing strict validation-only model selection (never test-set checkpointing).
+inherits: ../stage3_lora_ot.yaml
+
+stage3:
+  backbone:
+    backend: hf_clip
+    model_id: openai/clip-vit-base-patch16
+    pretrained: null
+
+  method: fairclip_repro
+
+  loss:
+    fairclip_attribute: race      # Single attribute per run: race | gender | ethnicity | language
+    lambda_ot: 1.0e-4             # Paper official uses 1e-6 on unnormalized logit@logit; clean diagonal OT uses 1e-4..1e-2
+    lambda_cl: 0.0
+    sinkhorn_blur: 0.05
+    sinkhorn_scaling: 0.9
+    sinkhorn_iters: 30
+    ot_attributes:
+      - race
+    min_group_size: 2
+
+  training:
+    epochs: 10
+    batch_size: 32
+    grad_accum_steps: 1
+    stratified_sampler: true
+    stratified_attribute: race
+    stratified_min_per_group: 4
+    optimizer: adam
+    adam_betas: [0.1, 0.1]
+    adam_eps: 1.0e-6
+    lr: 1.0e-5
+    weight_decay: 6.0e-5
+    warmup_ratio: 0.0
+    max_grad_norm: 1.0
+    selection:
+      metric: mean_es_auc_attr_x_lang
+      attributes: [race, gender, ethnicity, language]
+      languages: [en]
+      auc_floor_reference: clip_ft_en
+      auc_floor_margin: 1.0
+    save_dir: outputs/stage3
+
+  prompts:
+    en:
+      negative: "A photo of non-glaucoma"
+      positive: "A photo of glaucoma"
+    bn:
+      negative: "A photo of non-glaucoma"
+      positive: "A photo of glaucoma"

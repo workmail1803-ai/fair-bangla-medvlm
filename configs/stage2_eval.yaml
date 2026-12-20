@@ -6,17 +6,31 @@ stage2:
     - name: clip_vit_b16
       backend: hf_clip
       model_id: openai/clip-vit-base-patch16
+      scoring: softmax
+    - name: biomedclip_vit_b16
+      backend: open_clip
+      model_id: hf-hub:microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224
+      pretrained: null
+      scoring: softmax
     - name: mclip_xlmr_vit_b32
       backend: open_clip
       model_id: xlm-roberta-base-ViT-B-32
       pretrained: laion5b_s13b_b90k
+      scoring: softmax
+    - name: siglip_i18n_vit_b16
+      backend: open_clip
+      model_id: hf-hub:timm/ViT-B-16-SigLIP-i18n-256
+      pretrained: null
+      scoring: sigmoid
+  prompts_file: configs/prompts.yaml
+  prompt_conditions: [en, bn, bn_cm]
   prompts:
     en:
-      negative: "A photo of non-glaucoma"
-      positive: "A photo of glaucoma"
+      negative: "A retinal fundus image without glaucoma"
+      positive: "A retinal fundus image with glaucoma"
     bn:
-      negative: "গ্লুকোমা বিহীন চোখের ফান্ডাস ছবি"
-      positive: "গ্লুকোমা আক্রান্ত চোখের ফান্ডাস ছবি"
+      negative: "গ্লুকোমা বিহীন একটি রেটিনাল ফান্ডাস ছবি"
+      positive: "গ্লুকোমা সহ একটি রেটিনাল ফান্ডাস ছবি"
   batch_size: 64
   bootstrap_resamples: 1000
   alpha: 0.05

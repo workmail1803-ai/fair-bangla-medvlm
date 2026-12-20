@@ -105,6 +105,14 @@ def load_fairvlmed_manifest(
     elif "note_bn" not in out.columns:
         out["note_bn"] = ""
 
+    for extra_col, aliases in (
+        ("note_bn_cm", ["note_bn_cm", "bn_cm", "code_mixed_note"]),
+        ("note_bt_en", ["note_bt_en", "back_translation_en", "bt_en"]),
+    ):
+        found_extra = _first_present(df, aliases)
+        if found_extra is not None:
+            out[extra_col] = df[found_extra].fillna("").astype(str)
+
     if col_split:
         out["split"] = out[col_split].map(normalize_split_name)
     else:
@@ -190,7 +198,11 @@ def load_slo_fundus_pil(file_path: Path) -> Image.Image:
 
 
 class PairedFairVLMedDataset(Dataset):
-    """Paired English-Bangla dataset where each item provides the same SLO image & both notes."""
+    """Paired English-Bangla dataset where each item provides the same SLO image & paired notes.
+
+    Refuses to silently fall back from missing `note_bn` (or requested `note_bn_cm`/`note_bt_en`)
+    to `note_en` unless `allow_en_fallback=True` is explicitly passed (smoke tests only).
+    """
 
     def __init__(
         self,
@@ -198,6 +210,8 @@ class PairedFairVLMedDataset(Dataset):
         data_dir: str | Path,
         image_transform: Callable[[Image.Image], torch.Tensor] | None = None,
         split: str | None = None,
+        required_note_cols: tuple[str, ...] | list[str] = ("note_en", "note_bn"),
+        allow_en_fallback: bool = False,
     ) -> None:
         if split is not None:
             norm = normalize_split_name(split)
@@ -205,6 +219,31 @@ class PairedFairVLMedDataset(Dataset):
         self.df = df.reset_index(drop=True)
         self.data_dir = Path(data_dir)
         self.image_transform = image_transform
+        self.required_note_cols = tuple(required_note_cols)
+        self.allow_en_fallback = bool(allow_en_fallback)
+        self.split = split
+
+        self._validate_required_note_columns()
+
+    def _validate_required_note_columns(self) -> None:
+        n_total = len(self.df)
+        for col in self.required_note_cols:
+            if col not in self.df.columns:
+                if col == "note_bn" and self.allow_en_fallback:
+                    continue
+                raise ValueError(
+                    f"Required text column '{col}' is missing from manifest (0/{n_total} present, split={self.split})."
+                )
+            series = self.df[col].fillna("").astype(str).str.strip()
+            missing_count = int(series.eq("").sum())
+            if missing_count > 0:
+                if col == "note_bn" and self.allow_en_fallback:
+                    continue
+                raise ValueError(
+                    f"Found {missing_count}/{n_total} missing or empty notes in required column '{col}' "
+                    f"(split={self.split}). Silent fallback to note_en is forbidden; "
+                    "pass allow_en_fallback=True only for smoke tests."
+                )
 
     def __len__(self) -> int:
         return len(self.df)
@@ -215,10 +254,20 @@ class PairedFairVLMedDataset(Dataset):
         img = load_slo_fundus_pil(img_path)
         pixel_values = self.image_transform(img) if self.image_transform is not None else img
 
-        note_en = str(row["note_en"])
-        note_bn = str(row["note_bn"]) if str(row["note_bn"]).strip() else note_en
+        note_en = str(row["note_en"]) if pd.notna(row.get("note_en", "")) else ""
+        raw_bn = str(row["note_bn"]) if ("note_bn" in row and pd.notna(row["note_bn"])) else ""
+        if raw_bn.strip():
+            note_bn = raw_bn
+        elif self.allow_en_fallback:
+            note_bn = note_en
+        elif "note_bn" in self.required_note_cols:
+            raise ValueError(
+                f"Empty 'note_bn' encountered for patient_id={row['patient_id']} (allow_en_fallback=False)."
+            )
+        else:
+            note_bn = ""
 
-        return {
+        item: dict[str, Any] = {
             "patient_id": str(row["patient_id"]),
             "pixel_values": pixel_values,
             "note_en": note_en,
@@ -229,6 +278,15 @@ class PairedFairVLMedDataset(Dataset):
             "ethnicity": str(row["ethnicity"]),
             "language": str(row["language"]),
         }
+        for extra_col in ("note_bn_cm", "note_bt_en"):
+            if extra_col in self.df.columns:
+                val = str(row[extra_col]) if pd.notna(row[extra_col]) else ""
+                if extra_col in self.required_note_cols and not val.strip():
+                    raise ValueError(
+                        f"Empty '{extra_col}' encountered for patient_id={row['patient_id']}."
+                    )
+                item[extra_col] = val
+        return item
 
 
 def generate_synthetic_pilot_dataset(

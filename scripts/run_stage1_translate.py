@@ -11,9 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from fair_bangla_vlm.data.cleaning import clean_fairvlmed_dataframe
 from fair_bangla_vlm.data.fairvlmed import generate_synthetic_pilot_dataset, load_fairvlmed_manifest
+from fair_bangla_vlm.translation.code_mixed import format_bn_cm_examples
 from fair_bangla_vlm.translation.pipeline import analyze_token_lengths, run_translation_pipeline
 from fair_bangla_vlm.translation.review import build_human_review_sheet
 from fair_bangla_vlm.utils.config import load_config
+from fair_bangla_vlm.utils.provenance import resolve_run_dir, write_run_meta
 from fair_bangla_vlm.utils.seed import seed_everything
 from fair_bangla_vlm.utils.telemetry import resolve_device
 
@@ -66,9 +68,20 @@ def main() -> None:
         nllb_src_lang=s1["nllb_src_lang"],
         nllb_tgt_lang=s1["nllb_tgt_lang"],
         bt_threshold=s1["back_translation_threshold"],
+        qc_cfg=s1.get("qc"),
     )
 
-    out_manifest = Path(s1["output_manifest"])
+    if args.smoke_test:
+        run_dir = resolve_run_dir(cfg["paths"]["output_dir"], "stage1", "translation_smoke", smoke_test=True)
+        out_manifest = run_dir / "fairvlmed_paired_en_bn.csv"
+        review_path = run_dir / "human_review_sample.csv"
+        tok_path = run_dir / "token_length_report.json"
+    else:
+        run_dir = resolve_run_dir(cfg["paths"]["output_dir"], "stage1", "translation", smoke_test=False)
+        out_manifest = Path(s1["output_manifest"])
+        review_path = Path(s1["review_sheet_csv"])
+        tok_path = Path(s1["token_report_json"])
+
     out_manifest.parent.mkdir(parents=True, exist_ok=True)
     translated_df.to_csv(out_manifest, index=False, encoding="utf-8")
     print(f"[Stage 1] Saved paired benchmark manifest -> {out_manifest} ({len(translated_df)} rows)")
@@ -78,17 +91,45 @@ def main() -> None:
         sample_size=s1["review_sample_size"],
         seed=cfg["project"]["seed"],
     )
-    review_path = Path(s1["review_sheet_csv"])
     review_path.parent.mkdir(parents=True, exist_ok=True)
     review_df.to_csv(review_path, index=False, encoding="utf-8")
     print(f"[Stage 1] Saved human review sheet -> {review_path} ({len(review_df)} rows)")
 
+    # Save 20 BN-CM examples for human sanity checking (P1-T10)
+    cm_examples_md = format_bn_cm_examples(translated_df, n=20)
+    cm_examples_path = run_dir / "bn_cm_examples.md"
+    cm_examples_path.write_text(cm_examples_md, encoding="utf-8")
+    print(f"[Stage 1] Saved 20 BN-CM sanity examples -> {cm_examples_path}")
+
+    tok_report = None
     if not args.skip_token_report:
         tok_report = analyze_token_lengths(translated_df, clip_limit=s1["clip_token_limit"])
-        tok_path = Path(s1["token_report_json"])
         tok_path.parent.mkdir(parents=True, exist_ok=True)
         tok_path.write_text(json.dumps(tok_report, indent=2), encoding="utf-8")
         print(f"[Stage 1] Token length report -> {tok_path}\n{json.dumps(tok_report, indent=2)}")
+
+    (run_dir / "results.json").write_text(
+        json.dumps(
+            {
+                "stage": "stage1",
+                "cleaning_report": clean_report.to_dict(),
+                "n_translated": len(translated_df),
+                "output_manifest": str(out_manifest),
+                "review_sheet_csv": str(review_path),
+                "token_report": tok_report,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    write_run_meta(
+        run_dir=run_dir,
+        stage="stage1",
+        resolved_config=cfg,
+        seed=int(cfg["project"]["seed"]),
+        smoke_test=bool(args.smoke_test),
+        manifest_path=out_manifest,
+    )
 
 
 if __name__ == "__main__":

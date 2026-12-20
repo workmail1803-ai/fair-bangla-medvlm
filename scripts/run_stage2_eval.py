@@ -1,4 +1,4 @@
-"""CLI entrypoint for Stage 2: Paired English vs Bangla Fairness Evaluation (Zero-Shot & Linear Probe)."""
+"""CLI entrypoint for Stage 2: Paired English vs Bangla Fairness Evaluation (Protocols P1, P2, P3)."""
 
 from __future__ import annotations
 
@@ -16,13 +16,21 @@ from fair_bangla_vlm.data.fairvlmed import (
     generate_synthetic_pilot_dataset,
     load_fairvlmed_manifest,
 )
+from fair_bangla_vlm.evaluation.prompts import load_prompts
 from fair_bangla_vlm.evaluation.runner import (
+    PROTOCOL_P1,
+    PROTOCOL_P2,
+    PROTOCOL_P3,
+    VALID_PROTOCOLS,
     evaluate_linear_probe,
     evaluate_zero_shot,
     extract_paired_embeddings,
+    protocol_uses_notes_at_test,
 )
+from fair_bangla_vlm.evaluation.stats import save_test_scores_csv
 from fair_bangla_vlm.models.vlm_wrapper import UnifiedCLIPWrapper
 from fair_bangla_vlm.utils.config import load_config
+from fair_bangla_vlm.utils.provenance import resolve_run_dir, write_run_meta
 from fair_bangla_vlm.utils.seed import seed_everything
 from fair_bangla_vlm.utils.telemetry import GPUTelemetryTracker, resolve_amp_dtype, resolve_device
 
@@ -33,6 +41,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--data-dir", type=str, default=None)
     parser.add_argument("--manifest", type=str, default=None)
     parser.add_argument("--backbone", type=str, default=None, help="Run only one named backbone from config.")
+    parser.add_argument("--protocol", type=str, default=None, choices=list(VALID_PROTOCOLS))
+    parser.add_argument("--en-prompt-key", type=str, default="en", help="Prompt key from prompts.yaml for EN (e.g., en | en_fairclip).")
+    parser.add_argument("--no-secondary", action="store_true", help="Run primary protocol only (skip P2/P3).")
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--smoke-test", action="store_true")
     return parser.parse_args()
@@ -42,6 +53,11 @@ def main() -> None:
     args = parse_args()
     cfg = load_config(args.config)
     s2 = cfg["stage2"]
+    eval_cfg = cfg.get("evaluation", {})
+    primary_protocol = args.protocol or eval_cfg.get("primary_protocol", PROTOCOL_P1)
+    secondary_protocols = [] if args.no_secondary else list(eval_cfg.get("secondary_protocols", [PROTOCOL_P2, PROTOCOL_P3]))
+    p3_weight = float(eval_cfg.get("p3_fuse_note_weight", 0.35))
+
     seed = args.seed if args.seed is not None else cfg["project"]["seed"]
     seed_everything(seed)
 
@@ -60,8 +76,9 @@ def main() -> None:
         n_boot = 100
     else:
         data_dir = Path(args.data_dir or cfg["paths"]["raw_data_dir"])
-        manifest_path = Path(args.manifest or Path(cfg["paths"]["processed_dir"]) / "fairvlmed_paired_en_bn.csv")
-        df = load_fairvlmed_manifest(data_dir, manifest_path)
+        default_manifest = Path(cfg["paths"]["processed_dir"]) / "fairvlmed_paired_en_bn.csv"
+        manifest_path = Path(args.manifest) if args.manifest else (default_manifest if default_manifest.exists() else data_dir / "data_summary.csv")
+        df = load_fairvlmed_manifest(data_dir, manifest_path if manifest_path.exists() else None)
         n_boot = int(s2["bootstrap_resamples"])
 
     backbones = s2["backbones"]
@@ -72,9 +89,20 @@ def main() -> None:
 
     out_dir = Path(s2["output_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
+    need_text = (primary_protocol == PROTOCOL_P3) or (PROTOCOL_P3 in secondary_protocols)
+
+    loaded_prompts = load_prompts(
+        prompts_cfg=s2.get("prompts"),
+        prompts_file=s2.get("prompts_file"),
+        conditions=[args.en_prompt_key, "bn"],
+    )
+    prompts = {
+        "en": loaded_prompts[args.en_prompt_key],
+        "bn": loaded_prompts["bn"],
+    }
 
     for b_cfg in backbones:
-        print(f"\n[Stage 2] Evaluating backbone: {b_cfg['name']} ({b_cfg['model_id']}) on {device}")
+        print(f"\n[Stage 2] Evaluating backbone: {b_cfg['name']} ({b_cfg['model_id']}) | primary={primary_protocol} on {device}")
         tracker = GPUTelemetryTracker(device)
         tracker.start()
 
@@ -84,45 +112,117 @@ def main() -> None:
             pretrained=b_cfg.get("pretrained"),
             gradient_checkpointing=False,
             image_size=cfg["dataset"]["image_size"],
+            scoring=b_cfg.get("scoring", "auto"),
         ).to(device)
 
         bs = int(s2["batch_size"])
         nw = int(cfg["hardware"]["num_workers"])
         pm = bool(cfg["hardware"]["pin_memory"] and device.type == "cuda")
 
-        tr_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, model.image_transform, "training"), batch_size=bs, num_workers=nw, pin_memory=pm)
-        va_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, model.image_transform, "validation"), batch_size=bs, num_workers=nw, pin_memory=pm)
-        te_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, model.image_transform, "test"), batch_size=bs, num_workers=nw, pin_memory=pm)
+        req_cols = ("note_en", "note_bn") if need_text else ("note_en",)
+        va_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, model.image_transform, "validation", required_note_cols=req_cols), batch_size=bs, num_workers=nw, pin_memory=pm)
+        te_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, model.image_transform, "test", required_note_cols=req_cols), batch_size=bs, num_workers=nw, pin_memory=pm)
+        va_pack = extract_paired_embeddings(model, va_loader, device, amp_dtype, include_text=need_text)
+        te_pack = extract_paired_embeddings(model, te_loader, device, amp_dtype, include_text=need_text)
 
-        tr_pack = extract_paired_embeddings(model, tr_loader, device, amp_dtype)
-        va_pack = extract_paired_embeddings(model, va_loader, device, amp_dtype)
-        te_pack = extract_paired_embeddings(model, te_loader, device, amp_dtype)
+        need_train = (primary_protocol in (PROTOCOL_P2, PROTOCOL_P3)) or any(
+            p in (PROTOCOL_P2, PROTOCOL_P3) for p in secondary_protocols
+        )
+        tr_pack = None
+        if need_train:
+            tr_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, model.image_transform, "training", required_note_cols=req_cols), batch_size=bs, num_workers=nw, pin_memory=pm)
+            tr_pack = extract_paired_embeddings(model, tr_loader, device, amp_dtype, include_text=need_text)
 
-        zs_report = evaluate_zero_shot(
-            model, va_pack, te_pack, s2["prompts"], device, n_bootstrap=n_boot, seed=seed
+        # Primary protocol evaluation (default P1: image + prompts, zero note leakage)
+        p1_report, p1_scores = evaluate_zero_shot(
+            model, va_pack, te_pack, prompts, device,
+            protocol=PROTOCOL_P1, fuse_note_weight=0.0, n_bootstrap=n_boot, seed=seed,
+            return_scores=True,
         )
-        lp_report = evaluate_linear_probe(
-            tr_pack, va_pack, te_pack,
-            c_values=s2["linear_probe"]["c_values"],
-            max_iter=s2["linear_probe"]["max_iter"],
-            n_bootstrap=n_boot,
-            seed=seed,
-        )
+
+        secondary_results: dict[str, Any] = {}
+        secondary_scores: dict[str, dict[str, Any]] = {}
+        if PROTOCOL_P2 in secondary_protocols and tr_pack is not None:
+            p2_rep, p2_sc = evaluate_linear_probe(
+                tr_pack, va_pack, te_pack,
+                mode="image_only",
+                c_values=s2["linear_probe"]["c_values"],
+                max_iter=s2["linear_probe"]["max_iter"],
+                n_bootstrap=n_boot,
+                seed=seed,
+                return_scores=True,
+            )
+            secondary_results["p2_image_probe"] = p2_rep
+            secondary_scores["p2_image_probe"] = p2_sc
+        if PROTOCOL_P3 in secondary_protocols and tr_pack is not None:
+            p3z_rep, p3z_sc = evaluate_zero_shot(
+                model, va_pack, te_pack, prompts, device,
+                protocol=PROTOCOL_P3, fuse_note_weight=p3_weight, n_bootstrap=n_boot, seed=seed,
+                return_scores=True,
+            )
+            secondary_results["p3_zero_shot_note_fusion"] = p3z_rep
+            secondary_scores["p3_zero_shot_note_fusion"] = p3z_sc
+            p3l_rep, p3l_sc = evaluate_linear_probe(
+                tr_pack, va_pack, te_pack,
+                mode="image_note",
+                c_values=s2["linear_probe"]["c_values"],
+                max_iter=s2["linear_probe"]["max_iter"],
+                n_bootstrap=n_boot,
+                seed=seed,
+                return_scores=True,
+            )
+            secondary_results["p3_image_note_probe"] = p3l_rep
+            secondary_scores["p3_image_note_probe"] = p3l_sc
 
         telemetry = tracker.finish(model)
+        run_dir = resolve_run_dir(
+            cfg["paths"]["output_dir"],
+            "stage2",
+            f"{b_cfg['name']}_{primary_protocol}_{args.en_prompt_key}_seed{seed}",
+            smoke_test=bool(args.smoke_test),
+        )
+        scores_csv = save_test_scores_csv(
+            run_dir / "test_scores.csv",
+            patient_ids=te_pack["patient_id"],
+            y_true=te_pack["labels"],
+            score_columns={"score_en": p1_scores["score_en"], "score_bn": p1_scores["score_bn"]},
+            attributes=te_pack["attributes"],
+        )
+        for sec_name, sec_sc in secondary_scores.items():
+            save_test_scores_csv(
+                run_dir / f"test_scores_{sec_name}.csv",
+                patient_ids=te_pack["patient_id"],
+                y_true=te_pack["labels"],
+                score_columns={"score_en": sec_sc["score_en"], "score_bn": sec_sc["score_bn"]},
+                attributes=te_pack["attributes"],
+            )
         payload = {
             "backbone": b_cfg,
             "seed": seed,
+            "protocol": primary_protocol,
+            "en_prompt_key": args.en_prompt_key,
+            "notes_used_at_test": protocol_uses_notes_at_test(primary_protocol),
+            "test_scores_csv": str(scores_csv),
             "telemetry": telemetry.to_dict(),
-            "zero_shot": zs_report,
-            "linear_probe": lp_report,
+            "p1_image_prompt": p1_report,
+            "secondary": secondary_results,
         }
-        out_path = out_dir / f"{b_cfg['name']}_seed{seed}.json"
+        out_path = run_dir / "results.json"
         out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        write_run_meta(
+            run_dir=run_dir,
+            stage="stage2",
+            resolved_config=cfg,
+            seed=seed,
+            smoke_test=bool(args.smoke_test),
+            manifest_path=manifest_path if manifest_path.exists() else None,
+            extra={"backbone": b_cfg["name"], "protocol": primary_protocol, "en_prompt_key": args.en_prompt_key},
+        )
         print(f"[Stage 2] Saved -> {out_path}")
-        print(f"  Zero-shot summary:    {zs_report['summary']}")
-        print(f"  Linear-probe summary: {lp_report['summary']}")
-        print(f"  Peak VRAM (MB):       {telemetry.peak_vram_allocated_mb}")
+        print(f"  P1 (image+prompt, no notes): {p1_report['summary']}")
+        for sec_k, sec_v in secondary_results.items():
+            print(f"  Secondary {sec_k}: {sec_v['summary']}")
+        print(f"  Peak VRAM (MB): {telemetry.peak_vram_allocated_mb}")
 
 
 if __name__ == "__main__":

@@ -9,15 +9,22 @@ B.Sc. Thesis — Department of Computer Science and Engineering, Brac University
 
 ## Overview & Motivation
 
-Glaucoma is the leading cause of irreversible blindness worldwide, and over **98% of glaucoma patients in Bangladesh are undiagnosed** (predominantly normal-tension glaucoma, where fundus imaging is essential for screening). While Vision-Language Models (VLMs) such as CLIP and BLIP-2 offer scalable screening potential, existing medical VLM fairness benchmarks (e.g., **FairCLIP / Harvard-FairVLMed**) keep all clinical notes in English—treating language only as a patient demographic tag rather than evaluating real cross-lingual shifts.
+Glaucoma is a leading cause of irreversible blindness worldwide, and underdiagnosis in low-resource settings such as Bangladesh remains a major clinical barrier `[CITATION NEEDED — see ADR-007 / P8-T02; epidemiology figures will enter only after primary-source verification]` (with normal-tension glaucoma making fundus imaging essential for screening). While Vision-Language Models (VLMs) such as CLIP and BLIP-2 offer scalable screening potential, existing medical VLM fairness benchmarks (e.g., **FairCLIP / Harvard-FairVLMed**) keep all clinical notes in English—treating language only as a patient demographic tag rather than evaluating real cross-lingual shifts.
+
+> **For AI agents & contributors:** Read [AGENTS.md](AGENTS.md) first (mandatory session start/end protocol, scientific integrity rules, and source-of-truth state in `docs/agent/`). Run `python scripts/thesis_status.py` at the start of every session.
 
 This repository implements a reproducible **three-stage research pipeline** built to train efficiently on **single-GPU hardware (Google Colab T4 15 GB VRAM)** via `google-colab-cli`:
 
-1. **RQ1 — Paired Bangla Benchmark (Stage 1):** Translate all 10,000 Harvard-FairVLMed English clinical notes into Bangla using an ophthalmology glossary, dual NMT systems (`BanglaNMT` + `NLLB-200`), back-translation screening, CLIP 77-token truncation analysis, and a stratified human-review protocol (Cohen's $\kappa$). Every patient shares the exact same SLO fundus image and label across paired English and Bangla notes.
-2. **RQ1 & RQ2 — Language-Shift Fairness Audit (Stage 2):** Measure how accuracy and demographic fairness shift from English to Bangla across English CLIP (`ViT-B/16`) and Multilingual CLIP (`XLM-R + ViT-B/32`) in zero-shot and linear-probe settings, reporting **AUC, ES-AUC, DPD, DEOdds, group-wise FNR, cross-lingual agreement**, and rigorous statistical tests (**1,000-bootstrap 95% CIs, DeLong paired ROC test, McNemar test, Holm–Bonferroni correction**).
-3. **RQ3 — Parameter-Efficient Debiasing (Stage 3):** Freeze the pretrained VLM backbone and train lightweight **LoRA adapters (<1% trainable parameters)** with a three-term objective:
+1. **RQ1 — Paired Bangla Benchmark (Stage 1):** Translate all 10,000 Harvard-FairVLMed English GPT-4 summaries (`gpt4_summary`, ADR-002) into Bangla (`BN`), code-mixed Bangla (`BN-CM`), and back-translated English (`BT-EN`) using an ophthalmology glossary, dual NMT systems (`BanglaNMT` + `NLLB-200`), sentinel protection, negation/laterality/chrF++/LaBSE QC, Tokenization Tax analysis (CLIP-BPE, XLM-R, SigLIP-i18n), and a stratified human-review protocol (Cohen's $\kappa$). Every patient shares the exact same SLO fundus image and label across paired language conditions.
+2. **RQ1 & RQ2 — Language-Shift Fairness Audit (Stage 2):** Evaluate CLIP (`ViT-B/16`), BiomedCLIP, Multilingual CLIP (`XLM-R + ViT-B/32`), and SigLIP-i18n across four explicit evaluation protocols (**ADR-004**):
+   - **P1 — Image + Prompt Zero-Shot (Primary):** Image embedding scored against meaning-equivalent prompts (`EN`, `BN`, `BN-CM`); **no clinical notes are used at test time** (`notes_used_at_test: false`).
+   - **P2 — Image-Only Linear Probe (Control):** Linear classifier on frozen image embeddings only (`notes_used_at_test: false`; zero language gap by construction).
+   - **P3 — Image + Note Fusion / Probe (Secondary):** Evaluates multimodal note fusion alongside a text-only leakage ceiling (`notes_used_at_test: true`).
+   - **P4 — Translate-Test (Baseline):** Back-translated English (`BT-EN`) passed through English backbones.
+   All protocols report **AUC, ES-AUC, DEOdds, group-wise FNR, CLFR, missed glaucoma per 1,000 screened**, DPD (for FairCLIP comparability, ADR-006), and paired statistical tests (**1,000-bootstrap 95% CIs, DeLong ROC test, McNemar test, Holm–Bonferroni correction**).
+3. **RQ3 — Parameter-Efficient Debiasing (Stage 3):** Freeze the pretrained VLM backbone and train lightweight **LoRA adapters (<1% trainable parameters)** on paired image–note supervision with a three-term objective:
    $$\mathcal{L} = \mathcal{L}_{\text{CLIP}} + \lambda_{\text{OT}} \sum_{g \in G} W_{\varepsilon}(P, P_g) + \lambda_{\text{CL}} \frac{1}{N} \sum_{i=1}^{N} \left(1 - \cos\left(\mathbf{t}_i^{\text{en}}, \mathbf{t}_i^{\text{bn}}\right)\right)$$
-   combining symmetric image–text contrastive alignment, multi-attribute **Sinkhorn Optimal Transport** across demographic and language groups, and **cross-lingual embedding consistency**, selected strictly by validation **ES-AUC** and analyzed with demographic/language linear probes and ViT Grad-CAM.
+   combining symmetric image–text contrastive alignment, group-stratified multi-attribute **Sinkhorn Optimal Transport**, and **cross-lingual embedding consistency**. All validation model selection follows **ADR-003** under **Protocol P1** (no test-time note leakage), and models are analyzed with demographic/language linear probes and ViT Grad-CAM.
 
 ---
 
@@ -156,7 +163,7 @@ colab stop -s thesis
 | `--placement` | `both` · `vision_only` · `text_only` | Sec. 5.3 / Table 6.2 |
 | `--rank` | `4` · `8` · `16` · `32` | Sec. 4.2 / Table 6.2 |
 
-All experiments support multi-seed runs (`--seed 42`, `123`, `2026`) and log trainable parameter ratio (`0.65%` for ViT-B/16 LoRA $r=8$), peak GPU VRAM, and GPU-hours.
+All experiments support multi-seed runs (`--seed 42`, `123`, `2026`), write mandatory provenance (`run_meta.json`) and per-patient scores (`test_scores.csv`), isolate smoke runs under `outputs/_smoke/`, and log per-encoder trainable parameters, peak GPU VRAM, and GPU-hours (exact numbers registered in `docs/agent/RESULTS_REGISTRY.md` after real runs; no synthetic smoke numbers are reported here).
 
 ---
 

@@ -16,13 +16,17 @@ from fair_bangla_vlm.data.fairvlmed import (
     generate_synthetic_pilot_dataset,
     load_fairvlmed_manifest,
 )
+from fair_bangla_vlm.data.samplers import GroupStratifiedBatchSampler
+from fair_bangla_vlm.evaluation.prompts import load_prompts
 from fair_bangla_vlm.evaluation.runner import extract_paired_embeddings
 from fair_bangla_vlm.explainability.probes import run_embedding_leakage_probes
 from fair_bangla_vlm.losses.objectives import Stage3Objective
 from fair_bangla_vlm.models.lora_adapter import configure_trainable_model
 from fair_bangla_vlm.models.vlm_wrapper import UnifiedCLIPWrapper
+from fair_bangla_vlm.training.selection import load_reference_val_auc
 from fair_bangla_vlm.training.trainer import train_stage3
 from fair_bangla_vlm.utils.config import load_config
+from fair_bangla_vlm.utils.provenance import resolve_run_dir, write_run_meta
 from fair_bangla_vlm.utils.seed import seed_everything
 from fair_bangla_vlm.utils.telemetry import count_parameters, resolve_amp_dtype, resolve_device
 
@@ -36,7 +40,25 @@ def parse_args() -> argparse.Namespace:
         "--method",
         type=str,
         default=None,
-        choices=["proposed", "plain_lora", "full_ft", "gr_lora", "fair_lora", "mi_lora", "no_ot", "no_cl"],
+        choices=[
+            "proposed",
+            "plain_lora",
+            "full_ft",
+            "fairclip_repro",
+            "fairclip_plus",
+            "gr_lora",
+            "fair_lora",
+            "mi_lora",
+            "no_ot",
+            "no_cl",
+        ],
+    )
+    parser.add_argument(
+        "--fairclip-attribute",
+        type=str,
+        default=None,
+        choices=["race", "gender", "ethnicity", "language"],
+        help="Single protected attribute optimized by fairclip_repro (ADR-005).",
     )
     parser.add_argument("--backend", type=str, default=None, choices=["hf_clip", "open_clip"])
     parser.add_argument("--model-id", type=str, default=None)
@@ -49,6 +71,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--run-name", type=str, default=None)
+    parser.add_argument("--plain-lora-run-dir", type=str, default=None, help="Reference plain_lora run dir for ADR-003 AUC floor.")
+    parser.add_argument("--auc-floor-ref-val", type=float, default=None, help="Explicit plain_lora val AUC on [0,1] for ADR-003 floor.")
+    parser.add_argument("--no-test", action="store_true", help="Skip held-out test split (for validation-only tuning, e.g. P5-T02).")
     parser.add_argument("--run-explainability", action="store_true")
     parser.add_argument("--smoke-test", action="store_true", help="Run a fast end-to-end GPU verification test.")
     return parser.parse_args()
@@ -118,6 +143,7 @@ def main() -> None:
     total_p, train_p, pct = count_parameters(wrapper)
     print(f"[Stage 3] Parameters: trainable={train_p:,} / total={total_p:,} ({pct:.4f}%) | LoRA targets={len(targets)}")
 
+    fairclip_attribute = args.fairclip_attribute or str(s3["loss"].get("fairclip_attribute", "race"))
     objective = Stage3Objective(
         method=method,
         lambda_ot=lambda_ot,
@@ -129,18 +155,70 @@ def main() -> None:
         variance_weight=float(s3["loss"]["variance_weight"]),
         mi_weight=float(s3["loss"]["mi_weight"]),
         embed_dim=wrapper.embed_dim,
+        fairclip_attribute=fairclip_attribute,
     ).to(device)
 
     bs = int(train_cfg["batch_size"])
     nw = int(cfg["hardware"]["num_workers"])
     pm = bool(cfg["hardware"]["pin_memory"] and device.type == "cuda")
 
-    tr_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, wrapper.image_transform, "training"), batch_size=bs, shuffle=True, num_workers=nw, pin_memory=pm, drop_last=False)
-    va_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, wrapper.image_transform, "validation"), batch_size=bs, shuffle=False, num_workers=nw, pin_memory=pm)
-    te_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, wrapper.image_transform, "test"), batch_size=bs, shuffle=False, num_workers=nw, pin_memory=pm)
+    req_cols = ("note_en",) if method == "fairclip_repro" else ("note_en", "note_bn")
+    tr_ds = PairedFairVLMedDataset(df, data_dir, wrapper.image_transform, "training", required_note_cols=req_cols)
+    use_stratified = bool(train_cfg.get("stratified_sampler", method in ("proposed", "no_cl", "fairclip_plus", "fairclip_repro")))
+    strat_attr = fairclip_attribute if method == "fairclip_repro" else str(train_cfg.get("stratified_attribute", "race"))
+    strat_min = int(train_cfg.get("stratified_min_per_group", 4))
+    if use_stratified and strat_attr in tr_ds.df.columns:
+        unique_valid = [g for g in tr_ds.df[strat_attr].astype(str).str.strip().unique() if g.lower() not in ("unknown", "nan", "")]
+        eff_min = min(strat_min, max(1, bs // max(1, len(unique_valid))))
+        batch_sampler = GroupStratifiedBatchSampler(
+            tr_ds.df[strat_attr].tolist(),
+            batch_size=bs,
+            min_per_group=eff_min,
+            seed=seed,
+        )
+        tr_loader = DataLoader(tr_ds, batch_sampler=batch_sampler, num_workers=nw, pin_memory=pm)
+    else:
+        tr_loader = DataLoader(tr_ds, batch_size=bs, shuffle=True, num_workers=nw, pin_memory=pm, drop_last=False)
+    va_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, wrapper.image_transform, "validation", required_note_cols=req_cols), batch_size=bs, shuffle=False, num_workers=nw, pin_memory=pm)
+    te_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, wrapper.image_transform, "test", required_note_cols=req_cols), batch_size=bs, shuffle=False, num_workers=nw, pin_memory=pm)
 
-    run_name = args.run_name or f"{method}_{backend}_r{rank}_{placement}_seed{seed}"
-    run_dir = Path(train_cfg["save_dir"]) / run_name
+    run_name = args.run_name or f"{method}_{backend}_r{rank}_{placement}_en_bn_seed{seed}"
+    run_dir = resolve_run_dir(
+        train_cfg["save_dir"],
+        "stage3",
+        run_name,
+        smoke_test=bool(args.smoke_test),
+    )
+    write_run_meta(
+        run_dir=run_dir,
+        stage="stage3",
+        resolved_config=cfg,
+        seed=seed,
+        smoke_test=bool(args.smoke_test),
+        manifest_path=manifest_path if manifest_path.exists() else None,
+        extra={
+            "method": method,
+            "backend": backend,
+            "model_id": model_id,
+            "rank": rank,
+            "placement": placement,
+            "lambda_ot": lambda_ot,
+            "lambda_cl": lambda_cl,
+        },
+    )
+
+    auc_floor_ref_val = args.auc_floor_ref_val
+    if auc_floor_ref_val is None and args.plain_lora_run_dir:
+        auc_floor_ref_val = load_reference_val_auc(args.plain_lora_run_dir)
+
+    if method == "fairclip_repro":
+        prompts = load_prompts(prompts_cfg=s3.get("prompts"), conditions=["en", "bn"])
+    else:
+        prompts = load_prompts(
+            prompts_cfg=s3.get("prompts"),
+            prompts_file=s3.get("prompts_file"),
+            conditions=["en", "bn"],
+        )
 
     results = train_stage3(
         model=wrapper,
@@ -148,7 +226,7 @@ def main() -> None:
         train_loader=tr_loader,
         val_loader=va_loader,
         test_loader=te_loader,
-        prompts=s3["prompts"],
+        prompts=prompts,
         cfg_train=train_cfg,
         ot_attributes=list(s3["loss"]["ot_attributes"]),
         method=method,
@@ -157,6 +235,8 @@ def main() -> None:
         run_dir=run_dir,
         seed=seed,
         n_bootstrap=n_boot,
+        auc_floor_ref_val=auc_floor_ref_val,
+        skip_test=args.no_test,
     )
 
     if args.run_explainability:
@@ -167,8 +247,13 @@ def main() -> None:
         (run_dir / "embedding_probes.json").write_text(json.dumps(probe_res, indent=2), encoding="utf-8")
         print(f"[Stage 3] Embedding leakage probes: {json.dumps(probe_res, indent=2)}")
 
-    print("\n[Stage 3] Final Test Summary:")
-    print(json.dumps(results["test_report"]["summary"], indent=2))
+    if results["test_report"] is not None:
+        print("\n[Stage 3] Final Test Summary:")
+        print(json.dumps(results["test_report"]["summary"], indent=2))
+    else:
+        print("\n[Stage 3] Validation-only run (--no-test): test split untouched.")
+    print("[Stage 3] Selection Rule Summary:")
+    print(json.dumps(results["selection_rule"], indent=2))
     print("[Stage 3] GPU Telemetry:")
     print(json.dumps(results["telemetry"], indent=2))
 

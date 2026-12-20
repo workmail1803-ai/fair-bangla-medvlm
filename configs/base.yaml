@@ -24,6 +24,12 @@ dataset:
     - language
     - note_language
 
+evaluation:
+  # ADR-004: P1 (image + prompt only, NO note at test time) is primary.
+  primary_protocol: p1_image_prompt   # enum: p1_image_prompt | p2_image_probe | p3_image_note | p4_translate_test
+  secondary_protocols: [p2_image_probe, p3_image_note]
+  p3_fuse_note_weight: 0.35           # used ONLY by p3_image_note
+
 hardware:
   # Optimized for Google Colab T4 (15-16 GB VRAM)
   device: auto               # auto -> cuda if available, else cpu

@@ -87,10 +87,12 @@ class MultiAttributeSinkhornLoss(nn.Module):
         total = torch.zeros((), device=device, dtype=torch.float32)
         per_attr_log: dict[str, float] = {}
         n_active_attrs = 0
+        total_active_groups = 0
 
         for attr_name, values in group_attributes.items():
             unique_groups = sorted(set(values))
             if len(unique_groups) < 2:
+                per_attr_log[f"active_groups_{attr_name}"] = 0.0
                 continue
 
             attr_loss = torch.zeros((), device=device, dtype=torch.float32)
@@ -103,12 +105,15 @@ class MultiAttributeSinkhornLoss(nn.Module):
                 attr_loss = attr_loss + self.distance(scores, scores[idx_t])
                 n_groups += 1
 
+            per_attr_log[f"active_groups_{attr_name}"] = float(n_groups)
+            total_active_groups += n_groups
             if n_groups > 0:
                 attr_mean = attr_loss / n_groups
                 total = total + attr_mean
                 per_attr_log[attr_name] = float(attr_mean.detach().item())
                 n_active_attrs += 1
 
+        per_attr_log["active_groups_total"] = float(total_active_groups)
         if n_active_attrs > 0:
             total = total / n_active_attrs
         return total, per_attr_log

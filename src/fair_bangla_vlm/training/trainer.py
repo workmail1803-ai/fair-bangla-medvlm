@@ -12,12 +12,21 @@ from torch.utils.data import DataLoader
 from tqdm import tqdm
 
 from fair_bangla_vlm.evaluation.runner import (
+    PROTOCOL_P1,
     evaluate_zero_shot,
     extract_paired_embeddings,
+    protocol_uses_notes_at_test,
+    validate_protocol,
 )
+from fair_bangla_vlm.evaluation.stats import save_test_scores_csv
 from fair_bangla_vlm.losses.objectives import Stage3Objective
 from fair_bangla_vlm.models.lora_adapter import save_adapter_or_weights
 from fair_bangla_vlm.models.vlm_wrapper import UnifiedCLIPWrapper
+from fair_bangla_vlm.training.selection import (
+    ADR003CheckpointSelector,
+    DEFAULT_SELECTION_ATTRIBUTES,
+    DEFAULT_SELECTION_LANGUAGES,
+)
 from fair_bangla_vlm.utils.telemetry import GPUTelemetryTracker, resolve_amp_dtype
 
 
@@ -52,8 +61,14 @@ def train_stage3(
     run_dir: str | Path = "outputs/stage3/run",
     seed: int = 42,
     n_bootstrap: int = 1000,
+    protocol: str = PROTOCOL_P1,
+    auc_floor_ref_val: float | None = None,
+    skip_test: bool = False,
 ) -> dict[str, Any]:
     """Train Stage 3 model on Colab GPU with AMP, grad accumulation, and validation ES-AUC checkpointing."""
+    validate_protocol(protocol)
+    if protocol != PROTOCOL_P1:
+        raise ValueError(f"Stage 3 trainer must evaluate under primary protocol '{PROTOCOL_P1}', got '{protocol}'.")
     out_dir = Path(run_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     ckpt_dir = out_dir / "best_checkpoint"
@@ -69,11 +84,23 @@ def train_stage3(
     grad_accum = max(1, int(cfg_train.get("grad_accum_steps", 1)))
     max_grad_norm = float(cfg_train.get("max_grad_norm", 1.0))
 
-    optimizer = torch.optim.AdamW(
-        params,
-        lr=float(cfg_train["lr"]),
-        weight_decay=float(cfg_train.get("weight_decay", 1e-2)),
-    )
+    opt_name = str(cfg_train.get("optimizer", "adamw")).lower()
+    if opt_name == "adam":
+        betas = tuple(float(b) for b in cfg_train.get("adam_betas", [0.9, 0.999]))
+        eps = float(cfg_train.get("adam_eps", 1e-8))
+        optimizer: torch.optim.Optimizer = torch.optim.Adam(
+            params,
+            lr=float(cfg_train["lr"]),
+            betas=betas,
+            eps=eps,
+            weight_decay=float(cfg_train.get("weight_decay", 6e-5)),
+        )
+    else:
+        optimizer = torch.optim.AdamW(
+            params,
+            lr=float(cfg_train["lr"]),
+            weight_decay=float(cfg_train.get("weight_decay", 1e-2)),
+        )
     steps_per_epoch = max(1, math.ceil(len(train_loader) / grad_accum))
     scheduler = _build_cosine_scheduler(
         optimizer,
@@ -84,9 +111,16 @@ def train_stage3(
     tracker = GPUTelemetryTracker(device)
     tracker.start()
 
+    sel_cfg = cfg_train.get("selection", {})
+    selector = ADR003CheckpointSelector(
+        attributes=sel_cfg.get("attributes", DEFAULT_SELECTION_ATTRIBUTES),
+        languages=sel_cfg.get("languages", DEFAULT_SELECTION_LANGUAGES),
+        auc_floor_reference=str(sel_cfg.get("auc_floor_reference", "plain_lora")),
+        auc_floor_ref_val=auc_floor_ref_val,
+        auc_floor_margin_pct=float(sel_cfg.get("auc_floor_margin", 1.0)),
+    )
+
     history: list[dict[str, Any]] = []
-    best_val_score = -float("inf")
-    best_epoch = 0
     best_trainable_state: dict[str, torch.Tensor] | None = None
 
     for epoch in range(1, epochs + 1):
@@ -103,7 +137,13 @@ def train_stage3(
             batch_attrs = {k: list(batch[k]) for k in ot_attributes if k in batch}
 
             with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=amp_dtype is not None):
-                img_e, en_e, bn_e, scale = model.forward_paired(pixels, batch["note_en"], batch["note_bn"])
+                if method == "fairclip_repro":
+                    img_e = model.encode_image(pixels, normalize=True)
+                    en_e = model.encode_text(batch["note_en"], device=device, normalize=True)
+                    bn_e = None
+                    scale = model.get_logit_scale()
+                else:
+                    img_e, en_e, bn_e, scale = model.forward_paired(pixels, batch["note_en"], batch["note_bn"])
                 loss, diag = objective(img_e, en_e, bn_e, scale, batch_attrs)
                 scaled_loss = loss / grad_accum
 
@@ -113,15 +153,19 @@ def train_stage3(
                 scaled_loss.backward()
 
             if step_idx % grad_accum == 0 or step_idx == len(train_loader):
+                stepped = True
                 if use_scaler:
                     scaler.unscale_(optimizer)
                     torch.nn.utils.clip_grad_norm_(params, max_grad_norm)
+                    scale_before = scaler.get_scale()
                     scaler.step(optimizer)
                     scaler.update()
+                    stepped = scaler.get_scale() >= scale_before
                 else:
                     torch.nn.utils.clip_grad_norm_(params, max_grad_norm)
                     optimizer.step()
-                scheduler.step()
+                if stepped:
+                    scheduler.step()
                 optimizer.zero_grad(set_to_none=True)
 
             for k, v in diag.items():
@@ -131,26 +175,27 @@ def train_stage3(
 
         train_metrics = {k: round(v / max(1, n_batches), 5) for k, v in running.items()}
 
-        # Validation evaluation (strictly on validation split!)
-        val_pack = extract_paired_embeddings(model, val_loader, device, amp_dtype)
+        # Validation evaluation (strictly on validation split, Protocol P1: image + prompts only!)
+        val_pack = extract_paired_embeddings(model, val_loader, device, amp_dtype, include_text=False)
         val_report = evaluate_zero_shot(
             model,
             val_pack=val_pack,
             test_pack=val_pack,
             prompts=prompts,
             device=device,
+            protocol=PROTOCOL_P1,
+            fuse_note_weight=0.0,
             n_bootstrap=0,
             seed=seed,
         )
         val_summary = val_report["summary"]
-        val_sel_metric = val_summary["mean_es_auc"]
-        if not math.isfinite(val_sel_metric):
-            val_sel_metric = val_summary["auc_en"] if math.isfinite(val_summary["auc_en"]) else 0.0
+        sel_eval, is_new_best = selector.evaluate_epoch(epoch, val_report)
 
         epoch_record = {
             "epoch": epoch,
             "train": train_metrics,
             "val_summary": val_summary,
+            "selection": sel_eval.to_dict(),
         }
         history.append(epoch_record)
         print(
@@ -159,13 +204,11 @@ def train_stage3(
             f"ot={train_metrics.get('loss_ot', 0):.5f} "
             f"cl={train_metrics.get('loss_cl', 0):.4f} | "
             f"val_auc_en={val_summary['auc_en']} val_auc_bn={val_summary['auc_bn']} "
-            f"val_mean_es_auc={val_summary['mean_es_auc']} "
-            f"val_agree={val_summary['cross_lingual_agreement']}"
+            f"adr003_es_auc={sel_eval.criterion_value} "
+            f"floor_ok={sel_eval.constraint_met}"
         )
 
-        if val_sel_metric > best_val_score:
-            best_val_score = val_sel_metric
-            best_epoch = epoch
+        if is_new_best:
             save_adapter_or_weights(model, ckpt_dir, method=method)
             best_trainable_state = {
                 k: v.detach().cpu().clone()
@@ -177,26 +220,45 @@ def train_stage3(
     if best_trainable_state:
         model.load_state_dict(best_trainable_state, strict=False)
 
-    # Final held-out test set evaluation (evaluated ONCE at the end)
-    val_pack = extract_paired_embeddings(model, val_loader, device, amp_dtype)
-    test_pack = extract_paired_embeddings(model, test_loader, device, amp_dtype)
-    test_report = evaluate_zero_shot(
-        model,
-        val_pack=val_pack,
-        test_pack=test_pack,
-        prompts=prompts,
-        device=device,
-        n_bootstrap=n_bootstrap,
-        seed=seed,
-    )
+    test_report: dict[str, Any] | None = None
+    test_scores_path: str | None = None
+    if not skip_test:
+        # Final held-out test set evaluation (evaluated ONCE at the end, strictly Protocol P1)
+        val_pack = extract_paired_embeddings(model, val_loader, device, amp_dtype, include_text=False)
+        test_pack = extract_paired_embeddings(model, test_loader, device, amp_dtype, include_text=False)
+        test_report, test_scores = evaluate_zero_shot(
+            model,
+            val_pack=val_pack,
+            test_pack=test_pack,
+            prompts=prompts,
+            device=device,
+            protocol=PROTOCOL_P1,
+            fuse_note_weight=0.0,
+            n_bootstrap=n_bootstrap,
+            seed=seed,
+            return_scores=True,
+        )
+        saved_csv = save_test_scores_csv(
+            out_dir / "test_scores.csv",
+            patient_ids=test_pack["patient_id"],
+            y_true=test_pack["labels"],
+            score_columns={"score_en": test_scores["score_en"], "score_bn": test_scores["score_bn"]},
+            attributes=test_pack["attributes"],
+        )
+        test_scores_path = str(saved_csv)
     telemetry = tracker.finish(model)
+    sel_summary = selector.summary_dict()
 
     summary_payload = {
         "method": method,
         "seed": seed,
-        "best_epoch": best_epoch,
-        "best_val_mean_es_auc": round(best_val_score, 4),
+        "protocol": protocol,
+        "notes_used_at_test": protocol_uses_notes_at_test(protocol),
+        "best_epoch": selector.best_epoch,
+        "best_val_mean_es_auc": sel_summary["best_val_criterion"],
+        "selection_rule": sel_summary,
         "checkpoint_dir": str(ckpt_dir),
+        "test_scores_csv": test_scores_path,
         "telemetry": telemetry.to_dict(),
         "history": history,
         "test_report": test_report,

@@ -26,7 +26,20 @@ def _download(url: str, dest: Path) -> None:
         return
     print(f"[download] {url} -> {dest}", flush=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
-    urllib.request.urlretrieve(url, tmp)
+    last_printed_mb = -1
+
+    def _hook(blocks: int, block_size: int, total_size: int) -> None:
+        nonlocal last_printed_mb
+        done_mb = int((blocks * block_size) / (1024**2))
+        if done_mb - last_printed_mb >= 100:
+            last_printed_mb = done_mb
+            if total_size > 0:
+                pct = min(100.0, 100.0 * (blocks * block_size) / total_size)
+                print(f"  ... {done_mb} MB ({pct:.1f}%)", flush=True)
+            else:
+                print(f"  ... {done_mb} MB", flush=True)
+
+    urllib.request.urlretrieve(url, tmp, reporthook=_hook)
     tmp.replace(dest)
     print(f"[done] {dest.name} ({dest.stat().st_size / (1024**2):.1f} MB)", flush=True)
 

@@ -13,6 +13,14 @@ import torch
 from tqdm import tqdm
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
+from fair_bangla_vlm.translation.code_mixed import build_code_mixed_note
+from fair_bangla_vlm.translation.qc import (
+    compute_labse_cosine_batch,
+    evaluate_translation_qc,
+    protect_clinical_spans,
+    restore_clinical_spans,
+)
+
 
 def load_glossary(glossary_path: str | Path) -> list[dict[str, Any]]:
     with Path(glossary_path).open("r", encoding="utf-8") as f:
@@ -82,7 +90,11 @@ class Seq2SeqTranslator:
         self.src_lang = src_lang
         self.tgt_lang = tgt_lang
 
-        self.tokenizer = AutoTokenizer.from_pretrained(model_name, src_lang=src_lang) if src_lang else AutoTokenizer.from_pretrained(model_name)
+        tok_kwargs: dict[str, Any] = {"src_lang": src_lang} if src_lang else {}
+        try:
+            self.tokenizer = AutoTokenizer.from_pretrained(model_name, **tok_kwargs)
+        except Exception:  # noqa: BLE001
+            self.tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=False, **tok_kwargs)
         dtype = torch.float16 if (use_fp16 and device.type == "cuda") else torch.float32
         self.model = AutoModelForSeq2SeqLM.from_pretrained(model_name, torch_dtype=dtype).to(device)
         self.model.eval()
@@ -139,16 +151,24 @@ def run_translation_pipeline(
     max_target_length: int = 256,
     nllb_src_lang: str = "eng_Latn",
     nllb_tgt_lang: str = "ben_Beng",
-    bt_threshold: float = 0.65,
+    bt_threshold: float = 0.55,
+    qc_cfg: dict[str, Any] | None = None,
 ) -> pd.DataFrame:
-    """Execute dual-system translation, glossary selection, and back-translation screening."""
+    """Execute protected dual-system translation, glossary selection, back-translation & P1-T08 QC."""
     glossary = load_glossary(glossary_path)
     notes_en = df["note_en"].astype(str).tolist()
+    effective_qc = dict(qc_cfg or {})
+    effective_qc.setdefault("min_bt_f1", bt_threshold)
+
+    # Protect placeholders (PERSON/DATE_TIME/LOCATION), OD/OS/OU, and clinical numbers before MT
+    protected_objs = [protect_clinical_spans(t) for t in notes_en]
+    protected_inputs = [p.text for p in protected_objs]
 
     # Step 1: Primary system (BanglaNMT)
     t1 = Seq2SeqTranslator(primary_model, device=device)
-    bn_primary = t1.translate_batch(notes_en, batch_size, max_source_length, max_target_length)
+    bn_primary_raw = t1.translate_batch(protected_inputs, batch_size, max_source_length, max_target_length)
     t1.release()
+    bn_primary = [restore_clinical_spans(t, p.replacements) for t, p in zip(bn_primary_raw, protected_objs)]
 
     # Step 2: Secondary system (NLLB-200)
     t2 = Seq2SeqTranslator(
@@ -157,8 +177,9 @@ def run_translation_pipeline(
         src_lang=nllb_src_lang,
         tgt_lang=nllb_tgt_lang,
     )
-    bn_secondary = t2.translate_batch(notes_en, batch_size, max_source_length, max_target_length)
+    bn_secondary_raw = t2.translate_batch(protected_inputs, batch_size, max_source_length, max_target_length)
     t2.release()
+    bn_secondary = [restore_clinical_spans(t, p.replacements) for t, p in zip(bn_secondary_raw, protected_objs)]
 
     # Step 3: Glossary-guided candidate selection
     selected_bn: list[str] = []
@@ -181,21 +202,57 @@ def run_translation_pipeline(
     back_en = bt.translate_batch(selected_bn, batch_size, max_source_length, max_target_length)
     bt.release()
 
+    # Step 5: Optional LaBSE cross-lingual semantic cosine similarity
+    labse_scores: list[float | None]
+    if effective_qc.get("use_labse", False):
+        try:
+            labse_scores = list(
+                compute_labse_cosine_batch(
+                    notes_en,
+                    selected_bn,
+                    model_name=str(effective_qc.get("labse_model", "sentence-transformers/LaBSE")),
+                    batch_size=max(32, batch_size),
+                )
+            )
+        except ImportError:
+            labse_scores = [None] * len(notes_en)
+    else:
+        labse_scores = [None] * len(notes_en)
+
+    # Step 6: Full P1-T08 automated QC evaluation
     bt_scores = [round(token_f1_similarity(en, b), 4) for en, b in zip(notes_en, back_en)]
-    bt_flags = [
-        (score < bt_threshold) or (g_score < 0.75)
-        for score, g_score in zip(bt_scores, glossary_scores)
+    qc_results = [
+        evaluate_translation_qc(
+            en_text=en,
+            bn_text=bn,
+            bt_en_text=b,
+            bt_f1=f1,
+            glossary_score=gs,
+            labse_cosine=lc,
+            qc_cfg=effective_qc,
+        )
+        for en, bn, b, f1, gs, lc in zip(notes_en, selected_bn, back_en, bt_scores, glossary_scores, labse_scores)
     ]
 
     out = df.copy()
     out["note_bn_primary"] = bn_primary
     out["note_bn_secondary"] = bn_secondary
     out["note_bn"] = selected_bn
+    out["note_bn_cm"] = [build_code_mixed_note(t, glossary) for t in selected_bn]
+    out["note_bt_en"] = back_en
     out["translation_selected_system"] = selected_source
     out["glossary_adherence_score"] = glossary_scores
     out["back_translation_en"] = back_en
     out["back_translation_f1"] = bt_scores
-    out["back_translation_flag"] = bt_flags
+    out["qc_bt_chrf_pp"] = [r.bt_chrf_pp for r in qc_results]
+    out["qc_labse_cosine"] = [r.labse_cosine for r in qc_results]
+    out["qc_number_preserved"] = [r.number_preserved for r in qc_results]
+    out["qc_en_negation"] = [r.en_negation for r in qc_results]
+    out["qc_bn_negation"] = [r.bn_negation for r in qc_results]
+    out["qc_negation_mismatch"] = [r.negation_mismatch for r in qc_results]
+    out["qc_laterality_mismatch"] = [r.laterality_mismatch for r in qc_results]
+    out["qc_flag_reasons"] = [";".join(r.flag_reasons) for r in qc_results]
+    out["back_translation_flag"] = [r.flagged for r in qc_results]
     return out
 
 
@@ -203,29 +260,17 @@ def analyze_token_lengths(
     df: pd.DataFrame,
     clip_model_id: str = "openai/clip-vit-base-patch16",
     multilingual_tokenizer_id: str = "xlm-roberta-base",
+    siglip_tokenizer_id: str = "google/siglip-base-patch16-256-multilingual",
     clip_limit: int = 77,
+    xlmr_limit: int = 77,
+    siglip_limit: int = 64,
 ) -> dict[str, Any]:
-    """Quantify English vs Bangla token lengths & truncation rates (Sec. 1.6 & Sec. 4.3.2)."""
-    clip_tok = AutoTokenizer.from_pretrained(clip_model_id)
-    xlmr_tok = AutoTokenizer.from_pretrained(multilingual_tokenizer_id)
+    """Quantify Tokenization Tax across CLIP-BPE, XLM-R, and SigLIP-i18n tokenizers (P1-T12)."""
+    from fair_bangla_vlm.translation.tokenization_tax import compute_tokenization_tax
 
-    def _stats(tokenizer: Any, texts: list[str], limit: int) -> dict[str, float]:
-        lens = np.array([len(tokenizer.encode(t, truncation=False)) for t in texts], dtype=np.int32)
-        return {
-            "mean_tokens": round(float(lens.mean()), 2),
-            "median_tokens": round(float(np.median(lens)), 2),
-            "p95_tokens": round(float(np.percentile(lens, 95)), 2),
-            "max_tokens": int(lens.max()),
-            "pct_exceeding_limit": round(float((lens > limit).mean() * 100.0), 2),
-            "limit": limit,
-        }
-
-    notes_en = df["note_en"].astype(str).tolist()
-    notes_bn = df["note_bn"].astype(str).tolist()
-    return {
-        "n_notes": len(df),
-        "clip_en": _stats(clip_tok, notes_en, clip_limit),
-        "clip_bn": _stats(clip_tok, notes_bn, clip_limit),
-        "xlmr_en": _stats(xlmr_tok, notes_en, 512),
-        "xlmr_bn": _stats(xlmr_tok, notes_bn, 512),
+    specs = {
+        "clip_bpe": {"model_id": clip_model_id, "context_limit": clip_limit},
+        "xlm_roberta": {"model_id": multilingual_tokenizer_id, "context_limit": xlmr_limit},
+        "siglip_i18n": {"model_id": siglip_tokenizer_id, "context_limit": siglip_limit},
     }
+    return compute_tokenization_tax(df, tokenizer_specs=specs)

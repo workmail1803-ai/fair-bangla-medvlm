@@ -1,0 +1,113 @@
+en,bn,aliases,category,critical,keep_in_en_for_cm,notes_with_term,total_mentions,pct_of_notes
+glaucoma,গ্লুকোমা,,diagnosis,True,True,9863,12467,98.63
+intraocular pressure,ইন্ট্রাঅকুলার চাপ,IOP; eye pressure,measurement,True,True,2968,3768,29.68
+both eyes,উভয় চোখ,OU; bilateral,laterality,True,False,2882,3427,28.82
+cataract,ছানি,cataracts; nuclear sclerosis; NSC,diagnosis,False,True,2633,2814,26.33
+left eye,বাম চোখ,OS,laterality,True,False,2087,2578,20.87
+right eye,ডান চোখ,OD,laterality,True,False,2029,2513,20.29
+family history of glaucoma,গ্লুকোমার পারিবারিক ইতিহাস,FHX of glaucoma; family history,history,True,False,1380,1390,13.8
+visual field,ভিজ্যুয়াল ফিল্ড,VF; HVF; Humphrey visual field,test,True,True,1197,1254,11.97
+glaucoma suspect,সন্দেহভাজন গ্লুকোমা,suspected glaucoma; borderline glaucoma,diagnosis,True,True,1184,1190,11.84
+hypertension,উচ্চ রক্তচাপ,HTN,comorbidity,False,True,1142,1181,11.42
+latanoprost,ল্যাটানোপ্রস্ট,Xalatan,medication,True,True,1062,1168,10.62
+retina,রেটিনা,retinal,anatomy,False,True,934,1002,9.34
+timolol,টিমোলল,Combigan; Cosopt,medication,True,True,889,976,8.89
+dry eye syndrome,শুষ্ক চোখ সিনড্রোম,DES; dry eye; dry eyes,diagnosis,False,True,847,864,8.47
+optical coherence tomography,অপটিক্যাল কোহেরেন্স টমোগ্রাফি,OCT,imaging,True,True,822,853,8.22
+open angles,উন্মুক্ত অ্যাঙ্গেল,open angle,finding,True,True,701,706,7.01
+optic nerve,অপটিক নার্ভ,,anatomy,True,True,668,706,6.68
+cupping,কাপিং,optic disc cupping; excavation,finding,True,True,628,637,6.28
+cup-to-disc ratio,কাপ-টু-ডিস্ক অনুপাত,C/D ratio; C/D; CDR; vCDR; vertical cup-to-disc ratio,measurement,True,True,589,606,5.89
+refractive error,প্রতিসরণ ত্রুটি,,diagnosis,False,True,560,560,5.6
+retinal nerve fiber layer,রেটিনাল নার্ভ ফাইবার লেয়ার,RNFL; NFL,anatomy,True,True,558,579,5.58
+brimonidine,ব্রিমোনিডিন,Alphagan,medication,True,True,502,549,5.02
+ocular hypertension,চোখের উচ্চচাপ,OHTN; OHT,diagnosis,True,True,499,507,4.99
+myopia,মায়োপিয়া,high myopia; myopic,diagnosis,False,True,482,519,4.82
+primary open-angle glaucoma,প্রাথমিক ওপেন-অ্যাঙ্গেল গ্লুকোমা,POAG; open-angle glaucoma; OAG,diagnosis,True,True,478,595,4.78
+diabetes mellitus,ডায়াবেটিস,DM; diabetes,comorbidity,False,True,458,482,4.58
+macula,ম্যাকুলা,macular,anatomy,False,True,428,447,4.28
+vision loss,দৃষ্টিশক্তি হ্রাস,blurry vision; blurred vision; decreased vision,symptom,True,False,389,405,3.89
+optic neuropathy,অপটিক নিউরোপ্যাথি,glaucomatous optic neuropathy; GON,diagnosis,True,True,388,417,3.88
+cornea,কর্নিয়া,corneal,anatomy,False,True,381,402,3.81
+posterior vitreous detachment,পোস্টেরিয়র ভিট্রিয়াস ডিটাচমেন্ট,PVD,diagnosis,False,True,340,355,3.4
+cataract surgery,ছানি অস্ত্রোপচার,phacoemulsification; CE/IOL,procedure,False,True,338,342,3.38
+optic disc,অপটিক ডিস্ক,optic nerve head; ONH,anatomy,True,True,337,353,3.37
+pseudophakia,সিউডোফাকিয়া,PCIOL; IOL; intraocular lens,finding,False,True,325,342,3.25
+dorzolamide,ডরজোলামাইড,Trusopt,medication,True,True,324,341,3.24
+asymmetry,অসমতা,cup asymmetry; optic disc asymmetry,finding,False,True,323,327,3.23
+vitreous,ভিট্রিয়াস,,anatomy,False,True,320,322,3.2
+astigmatism,অ্যাস্টিগম্যাটিজম,,diagnosis,False,True,320,322,3.2
+presbyopia,প্রেসবিওপিয়া,,diagnosis,False,True,319,319,3.19
+central corneal thickness,কেন্দ্রীয় কর্নিয়াল পুরুত্ব,CCT; pachymetry,measurement,True,True,290,293,2.9
+diabetic retinopathy,ডায়াবেটিক রেটিনোপ্যাথি,NPDR; PDR,diagnosis,True,True,285,290,2.85
+age-related macular degeneration,বয়সজনিত ম্যাকুলার ডিজেনারেশন,AMD; ARMD; macular degeneration,diagnosis,False,True,253,286,2.53
+blepharitis,ব্লেফারাইটিস,,diagnosis,False,True,238,239,2.38
+netarsudil,নেটারসুডিল,Rhopressa; Rocklatan,medication,False,True,231,253,2.31
+selective laser trabeculoplasty,সিলেক্টিভ লেজার ট্র্যাবেকুলোপ্লাস্টি,SLT; ALT,procedure,True,True,207,245,2.07
+retinal detachment,রেটিনাল ডিটাচমেন্ট,RD,diagnosis,True,True,205,207,2.05
+hyperopia,হাইপারোপিয়া,hyperopic,diagnosis,False,True,202,205,2.02
+narrow angles,সংকীর্ণ অ্যাঙ্গেল,narrow angle; occludable angle,finding,True,True,186,192,1.86
+laser peripheral iridotomy,লেজার পেরিফেরাল ইরিডোটমি,LPI,procedure,True,True,177,219,1.77
+eye drops,চোখের ড্রপ,topical drops; glaucoma drops,medication,False,False,167,169,1.67
+epiretinal membrane,এপিরেটিনাল মেমব্রেন,ERM,diagnosis,False,True,141,147,1.41
+optic atrophy,অপটিক অ্যাট্রফি,optic disc pallor; pallor,finding,True,True,128,133,1.28
+trabeculectomy,ট্র্যাবেকুলেকটমি,filtering surgery; bleb,procedure,True,True,128,134,1.28
+ganglion cell complex,গ্যাংলিয়ন সেল কমপ্লেক্স,GCC; GCL; ganglion cell layer,anatomy,False,True,125,130,1.25
+idiopathic intracranial hypertension,ইডিওপ্যাথিক ইন্ট্রাক্র্যানিয়াল হাইপারটেনশন,IIH; papilledema,diagnosis,True,True,124,161,1.24
+visual field defect,ভিজ্যুয়াল ফিল্ড ত্রুটি,visual field loss; VF defect; HVF defect,finding,True,True,123,124,1.23
+travoprost,ট্র্যাভোপ্রস্ট,Travatan,medication,True,True,118,125,1.18
+diplopia,ডিপ্লোপিয়া,double vision,symptom,False,True,111,113,1.11
+floaters,ফ্লোটারস,flashes and floaters,symptom,False,True,111,113,1.11
+visual acuity,দৃষ্টিশক্তি,VA; BCVA,measurement,True,True,110,111,1.1
+bimatoprost,বিমাটোপ্রস্ট,Lumigan,medication,True,True,109,117,1.09
+macular edema,ম্যাকুলার ইডিমা,CME; DME,finding,False,True,107,118,1.07
+meibomian gland dysfunction,মেইবোমিয়ান গ্রন্থি কর্মহীনতা,MGD,diagnosis,False,True,107,114,1.07
+pigmentary glaucoma,পিগমেন্টারি গ্লুকোমা,pigment dispersion syndrome; PDS,diagnosis,True,True,102,111,1.02
+amblyopia,অ্যাম্বলিওপিয়া,,diagnosis,False,True,102,104,1.02
+acetazolamide,অ্যাসিটাজোলামাইড,Diamox,medication,False,True,102,113,1.02
+gonioscopy,গনিওস্কোপি,gonio,test,True,True,97,98,0.97
+non-arteritic anterior ischemic optic neuropathy,নন-আর্টারাইটিক অ্যান্টেরিয়র ইস্কেমিক অপটিক নিউরোপ্যাথি,NAION; AION,diagnosis,True,True,90,113,0.9
+multiple sclerosis,মাল্টিপল স্ক্লেরোসিস,MS,comorbidity,False,True,87,96,0.87
+YAG capsulotomy,ইয়্যাগ ক্যাপসুলোটমি,YAG,procedure,False,True,76,76,0.76
+RNFL thinning,আরএনএফএল পাতলা হওয়া,retinal nerve fiber layer thinning; nerve fiber thinning,finding,True,True,66,66,0.66
+pupil,পিউপিল,pupils; RAPD; afferent pupillary defect,anatomy,True,True,62,64,0.62
+minimally invasive glaucoma surgery,মিনিমালি ইনভেসিভ গ্লুকোমা সার্জারি,MIGS; iStent; Xen gel stent,procedure,False,True,60,61,0.6
+pseudoexfoliation glaucoma,সিউডোএক্সফোলিয়েশন গ্লুকোমা,PXG; PEX glaucoma; exfoliation glaucoma,diagnosis,True,True,59,59,0.59
+arcuate defect,আর্কুয়েট ত্রুটি,superior arcuate; inferior arcuate,finding,True,True,58,59,0.58
+retinal vein occlusion,রেটিনাল ভেইন অক্লুশন,CRVO; BRVO,diagnosis,False,True,58,63,0.58
+fundus,ফান্ডাস,fundus exam; dilated fundus exam; DFE,anatomy,False,True,55,55,0.55
+blindness,অন্ধত্ব,legal blindness,diagnosis,True,False,55,55,0.55
+brinzolamide,ব্রিনজোলামাইড,Azopt,medication,False,True,51,58,0.51
+Baerveldt glaucoma implant,বেয়ারভেল্ডট গ্লুকোমা ইমপ্লান্ট,BGI; tube shunt; glaucoma drainage device; GDD,procedure,True,True,48,52,0.48
+maximum intraocular pressure,সর্বোচ্চ ইন্ট্রাঅকুলার চাপ,Tmax; max IOP,measurement,True,True,47,47,0.47
+target intraocular pressure,লক্ষ্যমাত্রা ইন্ট্রাঅকুলার চাপ,target IOP,measurement,True,True,45,45,0.45
+optic nerve head drusen,অপটিক নার্ভ হেড ড্রুসেন,optic disc drusen,finding,False,True,45,46,0.45
+giant cell arteritis,জায়ান্ট সেল আর্টারাইটিস,GCA,comorbidity,False,True,45,52,0.45
+disc hemorrhage,ডিস্ক রক্তক্ষরণ,Drance hemorrhage; optic disc hemorrhage,finding,True,True,44,45,0.44
+posterior capsular opacification,পোস্টেরিয়র ক্যাপসুলার ওপাসিফিকেশন,PCO,finding,False,True,44,44,0.44
+iris,আইরিস,,anatomy,False,True,41,41,0.41
+normal-tension glaucoma,নরমাল-টেনশন গ্লুকোমা,NTG; low-tension glaucoma,diagnosis,True,True,39,40,0.39
+mean deviation,মিন ডেভিয়েশন,MD,measurement,True,True,31,32,0.31
+angle-closure glaucoma,অ্যাঙ্গেল-ক্লোজার গ্লুকোমা,PACG; primary angle-closure glaucoma; closed-angle glaucoma,diagnosis,True,True,26,27,0.26
+scotoma,স্কোটোমা,paracentral scotoma; arcuate scotoma,finding,True,True,25,25,0.25
+neuroretinal rim,নিউরোরেটিনাল রিম,NRR; rim thinning,anatomy,True,True,17,18,0.17
+neovascular glaucoma,নিওভাসকুলার গ্লুকোমা,NVG,diagnosis,True,True,16,18,0.16
+nasal step,নাজাল স্টেপ,,finding,True,True,16,16,0.16
+anterior chamber,অ্যান্টেরিয়র চেম্বার,AC,anatomy,False,True,15,15,0.15
+uveitic glaucoma,ইউভেইটিক গ্লুকোমা,,diagnosis,True,True,12,12,0.12
+tonometry,টোনোমেট্রি,applanation tonometry; Goldmann,test,False,True,12,12,0.12
+pilocarpine,পাইলোকার্পিন,,medication,False,True,12,12,0.12
+ciliary body band,সিলিয়ারি বডি ব্যান্ড,CBB,anatomy,False,True,10,10,0.1
+slit lamp examination,স্লিট ল্যাম্প পরীক্ষা,SLE; slit lamp,test,False,True,8,9,0.08
+peripapillary atrophy,পেরিপ্যাপিলারি অ্যাট্রফি,PPA,finding,False,True,7,7,0.07
+primary angle-closure suspect,প্রাথমিক অ্যাঙ্গেল-ক্লোজার সন্দেহভাজন,PACS; narrow angle suspect,diagnosis,True,True,5,6,0.05
+steroid-induced glaucoma,স্টেরয়েড-জনিত গ্লুকোমা,,diagnosis,True,True,4,4,0.04
+trabecular meshwork,ট্র্যাবেকুলার মেশওয়ার্ক,TM,anatomy,False,True,4,4,0.04
+prostaglandin analog,প্রোস্টাগ্ল্যান্ডিন অ্যানালগ,PGA,medication,False,True,4,4,0.04
+scleral spur,স্ক্লেরাল স্পার,SS,anatomy,False,True,2,2,0.02
+notching,নচিং,focal notch; rim notch,finding,True,True,1,1,0.01
+Ahmed glaucoma valve,আহমেদ গ্লুকোমা ভালভ,AGV; Ahmed valve,procedure,True,True,1,1,0.01
+pattern standard deviation,প্যাটার্ন স্ট্যান্ডার্ড ডেভিয়েশন,PSD,measurement,False,True,0,0,0.0
+visual field index,ভিজ্যুয়াল ফিল্ড ইনডেক্স,VFI,measurement,False,True,0,0,0.0
+scanning laser ophthalmoscopy,স্ক্যানিং লেজার অপথ্যালমোস্কোপি,SLO,imaging,False,True,0,0,0.0
+fovea,ফোভিয়া,,anatomy,False,True,0,0,0.0
