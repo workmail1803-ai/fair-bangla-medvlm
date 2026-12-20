@@ -28,6 +28,7 @@ param(
     [string]$Slug = "fair-bangla-vlm-run",
     [string]$Title = "",
     [string]$Username = "",
+    [string]$Accelerator = "NvidiaTeslaT4",
     [string[]]$Commands = @(),
     [switch]$SkipDownloadDataset,
     [switch]$ParallelDualGpu,
@@ -276,7 +277,11 @@ if ($DryRun) {
     exit 0
 }
 
-Write-Host "[Kaggle] Pushing private GPU kernel '$KernelRef'..." -ForegroundColor Cyan
-& $KaggleExe kernels push -p $StageDir
+Write-Host "[Kaggle] Pushing private GPU kernel '$KernelRef' (accelerator=$Accelerator)..." -ForegroundColor Cyan
+if ($Accelerator -and $Accelerator -ne "None") {
+    & $KaggleExe kernels push -p $StageDir --accelerator $Accelerator
+} else {
+    & $KaggleExe kernels push -p $StageDir
+}
 if ($LASTEXITCODE -ne 0) { throw "Failed to push Kaggle kernel '$KernelRef'." }
 Write-Host "[Kaggle] Submitted! Monitor with: .\scripts\kaggle_launch.ps1 -Action status -Slug $Slug" -ForegroundColor Green
