@@ -207,6 +207,8 @@ def main():
     ]
     run_stream([sys.executable, "-m", "pip", "install", "-q", *pkgs])
     run_stream([sys.executable, "-m", "pip", "install", "-q", "--upgrade", "sentencepiece", "protobuf"])
+    # Remove Kaggle's stale preinstalled torchao (<0.16) that conflicts with peft>=0.20 LoRA dispatch
+    subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"], check=False)
     run_stream([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "-e", str(WORK_DIR)])
 
     if DOWNLOAD_DATASET:
