@@ -112,5 +112,35 @@ Template:
 
 ---
 
+### R-004 · Stage 1 500-note stratified pilot QC & real Tokenization Tax (`pilot_500_v2`) · EXPERIMENT
+- Date: 2026-12-21 · Task: P3-T02 · Session: S-005
+- Provenance:
+  - Run dir: `outputs/stage1/pilot_500_v2/` (`fairvlmed_paired_en_bn.csv`, `results.json`, `token_length_report.json`, `bn_cm_examples.md`, `human_review_sample.csv`, `run_meta.json`)
+  - Git commit: `ea3a73a` (`git_dirty: false`) · Config: `configs/stage1_translation.yaml` (112-term draft glossary `data/glossary/glaucoma_en_bn.json`, authorized by `ADR-016`) · Seed: `42`
+  - Sample: `n = 500` real Harvard-FairVLMed `gpt4_summary` notes stratified proportionally across `glaucoma × race` (`glaucoma: 252 pos / 248 neg`; `White: 385, Black: 74, Asian: 41`; `train: 347, val: 53, test: 100`)
+  - Output manifest SHA-256: `A20EB2401E762EC331D0FFAE5F4A51ED40F509919C17210DB581F549376A8644`
+  - Hardware & compute: Kaggle Private GPU `Tesla T4` (`14.56 GB` VRAM, kernel `nafishossainmomen/fair-bangla-vlm-pilot-500` v2), `381.12 s` = **`0.1059` T4 GPU-hrs**
+- Values — **Automatic Translation QC (`n = 500`, `pilot_500_v2` vs initial `pilot_500` v1):**
+  - Translator selection share: NLLB-200 (`secondary`) `67.6%`, BanglaT5 (`primary`) `32.4%`
+  - Sentinel leaks (`[99xx]` / transliterated placeholders): **`0 / 500` (`0.0%`)** *(down from `28 / 500` in v1)*
+  - Clinical number preservation: **`500 / 500` (`100.0%`)** *(up from `96.4%` in v1)*
+  - Negation mismatch rate: **`5.2%` (`26 / 500`)** *(down from `27.4%` in v1 after Bengali `-নি` & EN contraction fix)*
+  - Laterality mismatch rate: **`4.4%` (`22 / 500`)** *(down from `7.2%` in v1)*
+  - Glossary adherence: mean **`0.7704`**, median **`0.7562`** *(up from `0.5752` in v1)*
+  - Cross-lingual LaBSE cosine: mean **`0.8714`**, median **`0.8785`**, p10 **`0.8121`**
+  - Back-translation `chrF++`: mean **`58.52`**, median **`58.75`** · lexical F1: mean **`0.6375`**, median **`0.6466`**
+  - Combined automatic review flag rate: `62.6%` (`313 / 500`, driven mainly by strict `glossary >= 0.75` threshold)
+- Values — **Real Tokenization Tax on 500 Clinical Notes (`token_length_report.json`):**
+
+| Tokenizer (Context Limit) | EN Tokens (Retained / >Limit) | BN Tokens (Retained / >Limit) | BN-CM Tokens (Retained / >Limit) | BT-EN Tokens (Retained) | BN Fertility Tax vs EN |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **OpenAI CLIP-BPE** (`77`) | `51.57` (`99.11%` / `6.8%`) | **`354.64`** (**`38.91%`** / **`100.0%`**) | `325.95` (`40.57%` / `99.8%`) | `50.54` (`99.84%`) | **`6.863×`** |
+| **M-CLIP XLM-R** (`77`) | `59.23` (`97.91%` / `13.0%`) | **`80.07`** (**`89.59%`** / `51.0%`) | `79.11` (`90.10%` / `50.0%`) | `56.78` (`98.92%`) | **`1.352×`** |
+| **SigLIP-i18n** (`64`) | `51.59` (`96.50%` / `17.0%`) | **`95.06`** (**`70.22%`** / `85.8%`) | `91.98` (`72.27%` / `83.2%`) | `50.95` (`97.13%`) | **`1.865×`** |
+
+- Notes: Pilot run on 500 notes using the draft 112-term glossary (`ADR-016`); full 10,000-note benchmark (`P3-T03`) and full Tokenization Tax report (`P3-T08`) remain gated on medical glossary sign-off (`H5 / P3-T01`) and 30-note pilot inspection (`P3-T02`). At `0.1059` T4 GPU-hrs per 500 notes, translating all 10,000 notes will take ~`2.1` single-T4 GPU-hours (~`1.1` wall-hours across Kaggle `T4 × 2`).
+
+---
+
 ### Explicitly NOT registered
 - `outputs/_smoke/stage3/proposed_hf_clip_r8_both_seed42/` (relocated from `outputs/stage3/` by P1-T09), `outputs/_smoke/stage1/translation_smoke/`, `outputs/_smoke/stage2/clip_vit_b16_p1_image_prompt_en_seed42/`, and `outputs/_smoke/stage3/proposed_hf_clip_r8_both_en_bn_seed42/`: **synthetic smoke tests** for pipeline/GPU verification only. Never report in tables, figures, or slides.

@@ -70,7 +70,7 @@ flowchart LR
 | P2-T03 | FairCLIP-repro training, 3 seeds → **G0** | AI | P1-T04, G-P1 | W2–3 | DONE |
 | P2-T04 | Reproduction report `docs/reports/G0_reproduction.md` | AI | P2-T03 | W3 | DONE |
 | P3-T01 | Expand the ophthalmology glossary to about 100 terms + abbreviations | AI+HR | — | W2 | REVIEW |
-| P3-T02 | 500-note pilot translation + manual inspection | AI+HR | P1-T08, P3-T01 | W3 | DOING |
+| P3-T02 | 500-note pilot translation + manual inspection | AI+HR | P1-T08, P3-T01 | W3 | REVIEW |
 | P3-T03 | Full 10k translation → manifest v1 | AI | P3-T02 | W3 | TODO |
 | P3-T04 | Automatic QC report | AI | P3-T03 | W4 | TODO |
 | P3-T05 | Fix flagged notes → manifest v2 (frozen, hashed) | AI+HR | P3-T04 | W4 | TODO |
@@ -273,8 +273,8 @@ flowchart LR
 - **Steps:** mine frequent ophthalmic terms and abbreviations from the GPT-4 summaries (IOP, CDR/C:D, OD/OS/OU, POAG, NTG, PACG, HVF, RNFL, OCT, gonio, SLT, LPI, CCT, Tmax, MD, PSD…) and add Bangla equivalents plus a "keep in English for BN-CM" flag.
 - **DoD:** [x] ≥100 entries (`112` curated entries in `data/glossary/glaucoma_en_bn.json` with aliases, categories, critical & `keep_in_en_for_cm` flags) [x] frequency table saved (`data/glossary/term_frequencies.csv` via `scripts/analysis/mine_glossary_terms.py`) [ ] **reviewed by a medically trained Bangla speaker** (record the name and date in an ADR — H5)
 
-### P3-T02 · 500-note pilot · `AI+HR` · DOING
-- **DoD:** [ ] stratified 500 (label × race) translated on Colab T4 [ ] QC stats [ ] 30 notes inspected by a human, with issues logged [ ] go/no-go decision recorded
+### P3-T02 · 500-note pilot · `AI+HR` · REVIEW
+- **DoD:** [x] stratified 500 (label × race) translated on Kaggle T4 (`outputs/stage1/pilot_500_v2/`, `0.1059 GPU-hrs`, `git_dirty: false`, `R-004`, authorized by `ADR-016`) [x] QC stats (`0%` sentinel leaks, `100%` number preservation, `5.2%` negation mismatch, `4.4%` laterality mismatch, LaBSE `0.871`, chrF++ `58.5`, CLIP `6.86×` Tokenization Tax) [ ] 30 notes inspected by a human, with issues logged [ ] go/no-go decision recorded
 
 ### P3-T03 · Full translation → manifest v1 · `AI` · TODO
 - **DoD:** [ ] `data/processed/fairvlmed_paired_en_bn.csv` with `note_en, note_bn, note_bn_cm, note_bt_en` + QC columns, 10,000 rows, no empty BN [ ] GPU-hours logged

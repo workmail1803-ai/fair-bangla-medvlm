@@ -107,3 +107,23 @@ Template (copy it to the bottom):
   3. `kaggle==2.2.5` required `six` (undeclared dependency) — installed `six==1.17.0` in `.venv`.
 - **Next:** User commits S-004 outputs locally; team takes `docs/reports/G0_reproduction.md` + `docs/THESIS_MASTER_PLAN.md` to supervisor Dr. Md. Ashraful Alam to approve `ADR-015` (Gate G0) & `ADR-003` (`P0-T04`), and gets medical review of the 112-term glossary (`H5 / P3-T01`) to unlock `P3-T02` (500-note Bangla pilot translation).
 - **Suggested commit:** `[P2-T04] Complete 3-seed FairCLIP reproduction (R-003), G0 report (ADR-015), and Kaggle GPU launcher`
+
+
+## S-005 · 2026-12-21 13:16–13:45 (+06) · Antigravity agent (Gemini Neon XHigh)
+- **Task(s):**
+  - `P3-T02` DOING → REVIEW (500-note stratified Bangla + BN-CM + BT-EN pilot translated cleanly on Kaggle GPU, bugs fixed & re-run as `pilot_500_v2`, registered as `R-004`; awaiting 30-note human inspection & go/no-go)
+- **Did:**
+  - Pulled overnight Kaggle Private GPU 500-note pilot v1 (`outputs/stage1/pilot_500/`, `514s` GPU, `COMPLETE` with zero errors) and inspected all 500 rows + 20 BN-CM examples.
+  - Caught and fixed 4 real-world Stage 1 bugs discovered by the pilot before scaling to 10,000 notes:
+    1. Alphabetic sentinels (`ZXPH0XZ`/`GXNM0XZ`) were transliterated to Bengali (`জেডএক্সপিএইচএক্সজেড`) in `211/500` BanglaT5 outputs (`28/500` leaked into selected `note_bn`) → switched to single-pass pure-digit bracket sentinels (`[9900]` with Bengali-digit tolerant restore) and kept clinical numbers native during MT (`protect_numbers=False`).
+    2. Bengali verb negation `-নি` (e.g., `উল্লেখ করা হয়নি`) and English contractions (`doesn't`) caused `27.4%` false-positive negation flags → upgraded `_BN_NEGATION_RE` (avoiding `ছানি` false positives) and `_EN_NEGATION_RE` + Unicode NFC normalization.
+    3. `code_mixed.py` partial-word replacement sliced `রেটিনাল` into `retinaল` and missed spelling variants (`গ্লকোমা`) → enforced Bengali word boundaries + hyphenated case suffixes (`glaucoma-র`, `retina-র`) + orthographic variant matching; upgraded `pipeline.py` candidate selection with clinical-safety & ASCII-hallucination penalties (`DrDeramus`) and NLLB-200 tie-breaking.
+    4. Moved Kaggle working dir to `/tmp/thesis` (cutting pull time from `57s` → `<2s`) and fixed `summarize_qc` column names in `run_stage1_translate.py`.
+  - Added regression unit tests in `tests/test_translation_qc.py` and `tests/test_code_mixed.py` (**39/39 unit tests passing**), committed `ea3a73a` (`git_dirty: false`), re-ran clean 500-note pilot **`pilot_500_v2`** on Kaggle Private GPU (`381s` = `0.1059 GPU-hrs`), pulled in `<2s`, verified **`0/500` sentinel leaks**, **`500/500` (100%) number preservation**, **`5.2%` negation mismatch** (5.3× reduction), **`4.4%` laterality mismatch**, **`0.871` LaBSE cosine**, and real **`6.86×` CLIP-BPE Tokenization Tax** (`38.9%` retained vs `89.6%` XLM-R), and registered as **`R-004`**.
+- **Files changed:** `src/fair_bangla_vlm/translation/{qc,code_mixed,pipeline}.py`, `scripts/{run_stage1_translate.py,kaggle_launch.ps1}`, `tests/{test_translation_qc,test_code_mixed}.py`, `docs/agent/{RESULTS_REGISTRY,TASKS,STATE,SESSION_LOG}.md`.
+- **Results registered:** `R-004` (`EXPERIMENT`, Stage 1 500-note stratified pilot QC & real Tokenization Tax `outputs/stage1/pilot_500_v2/`).
+- **Decisions:** none new (executed under `ADR-016`).
+- **Compute:** Kaggle Private GPU `nafishossainmomen/fair-bangla-vlm-pilot-500`: v1 `0.1260 GPU-hrs` (`453.8s`), v2 `0.1059 GPU-hrs` (`381.1s`) — total `944.9s` (`0.262 hrs`) billed of `30.00 hrs/week` (**`29.74 hrs` remaining**). Colab VMs: `0` used. **All VMs stopped? Yes (`colab sessions` confirmed 0 active; Kaggle batch job COMPLETE).**
+- **Problems / surprises:** `protect_clinical_spans` briefly double-encoded `[9900]` digits when `protect_numbers=True` — caught immediately by `test_sentinel_protection_and_restoration` and fixed with a single-pass combined regex (`39 passed`).
+- **Next:** Commit S-005 docs locally; present `G0_supervisor_report.pdf` + `R-004` Tokenization Tax (`6.86×`) to Dr. Md. Ashraful Alam (`ADR-015` / `P0-T04`); get H5 medical review of the 112-term glossary + inspect 30 pilot notes in `outputs/stage1/pilot_500_v2/` → launch full 10,000-note translation (`P3-T03`, ~1.1–2.1 hrs on Kaggle `T4 × 2`).
+- **Suggested commit:** `[P3-T02] Register clean 500-note pilot QC & Tokenization Tax (R-004) and update state docs`
