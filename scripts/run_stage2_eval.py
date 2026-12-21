@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 from torch.utils.data import DataLoader
 
@@ -23,6 +24,7 @@ from fair_bangla_vlm.evaluation.runner import (
     PROTOCOL_P3,
     VALID_PROTOCOLS,
     evaluate_linear_probe,
+    evaluate_multi_condition_zero_shot,
     evaluate_zero_shot,
     extract_paired_embeddings,
     protocol_uses_notes_at_test,
@@ -43,6 +45,19 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--backbone", type=str, default=None, help="Run only one named backbone from config.")
     parser.add_argument("--protocol", type=str, default=None, choices=list(VALID_PROTOCOLS))
     parser.add_argument("--en-prompt-key", type=str, default="en", help="Prompt key from prompts.yaml for EN (e.g., en | en_fairclip).")
+    parser.add_argument(
+        "--extra-conditions",
+        type=str,
+        default="bn_cm",
+        help="Comma-separated extra prompt conditions from prompts.yaml for multi-condition P1 (default: bn_cm; pass '' to disable).",
+    )
+    parser.add_argument(
+        "--secondary-protocols",
+        nargs="*",
+        default=None,
+        choices=list(VALID_PROTOCOLS),
+        help="Explicit list of secondary protocols to run (e.g., p2_image_probe). Overrides config when provided.",
+    )
     parser.add_argument("--no-secondary", action="store_true", help="Run primary protocol only (skip P2/P3).")
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--smoke-test", action="store_true")
@@ -55,7 +70,12 @@ def main() -> None:
     s2 = cfg["stage2"]
     eval_cfg = cfg.get("evaluation", {})
     primary_protocol = args.protocol or eval_cfg.get("primary_protocol", PROTOCOL_P1)
-    secondary_protocols = [] if args.no_secondary else list(eval_cfg.get("secondary_protocols", [PROTOCOL_P2, PROTOCOL_P3]))
+    if args.no_secondary:
+        secondary_protocols = []
+    elif args.secondary_protocols is not None:
+        secondary_protocols = list(args.secondary_protocols)
+    else:
+        secondary_protocols = list(eval_cfg.get("secondary_protocols", [PROTOCOL_P2, PROTOCOL_P3]))
     p3_weight = float(eval_cfg.get("p3_fuse_note_weight", 0.35))
 
     seed = args.seed if args.seed is not None else cfg["project"]["seed"]
@@ -91,15 +111,21 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     need_text = (primary_protocol == PROTOCOL_P3) or (PROTOCOL_P3 in secondary_protocols)
 
+    extra_conds = [c.strip() for c in str(args.extra_conditions or "").split(",") if c.strip()]
+    cond_keys = [args.en_prompt_key, "bn", *[c for c in extra_conds if c not in (args.en_prompt_key, "bn")]]
     loaded_prompts = load_prompts(
         prompts_cfg=s2.get("prompts"),
         prompts_file=s2.get("prompts_file"),
-        conditions=[args.en_prompt_key, "bn"],
+        conditions=cond_keys,
     )
     prompts = {
         "en": loaded_prompts[args.en_prompt_key],
         "bn": loaded_prompts["bn"],
     }
+    multi_prompts = {"en": loaded_prompts[args.en_prompt_key], "bn": loaded_prompts["bn"]}
+    for c in extra_conds:
+        if c in loaded_prompts and c not in multi_prompts:
+            multi_prompts[c] = loaded_prompts[c]
 
     for b_cfg in backbones:
         print(f"\n[Stage 2] Evaluating backbone: {b_cfg['name']} ({b_cfg['model_id']}) | primary={primary_protocol} on {device}")
@@ -139,6 +165,14 @@ def main() -> None:
             protocol=PROTOCOL_P1, fuse_note_weight=0.0, n_bootstrap=n_boot, seed=seed,
             return_scores=True,
         )
+        p1_multi_report = None
+        p1_multi_scores: dict[str, Any] = {}
+        if len(multi_prompts) > 2:
+            p1_multi_report, p1_multi_scores = evaluate_multi_condition_zero_shot(
+                model, va_pack, te_pack, multi_prompts, device,
+                protocol=PROTOCOL_P1, fuse_note_weight=0.0, reference_condition="en",
+                n_bootstrap=n_boot, seed=seed, return_scores=True,
+            )
 
         secondary_results: dict[str, Any] = {}
         secondary_scores: dict[str, dict[str, Any]] = {}
@@ -181,11 +215,15 @@ def main() -> None:
             f"{b_cfg['name']}_{primary_protocol}_{args.en_prompt_key}_seed{seed}",
             smoke_test=bool(args.smoke_test),
         )
+        score_cols = {"score_en": p1_scores["score_en"], "score_bn": p1_scores["score_bn"]}
+        for extra_k, extra_arr in p1_multi_scores.items():
+            if extra_k not in ("en", "bn"):
+                score_cols[f"score_{extra_k}"] = extra_arr
         scores_csv = save_test_scores_csv(
             run_dir / "test_scores.csv",
             patient_ids=te_pack["patient_id"],
             y_true=te_pack["labels"],
-            score_columns={"score_en": p1_scores["score_en"], "score_bn": p1_scores["score_bn"]},
+            score_columns=score_cols,
             attributes=te_pack["attributes"],
         )
         for sec_name, sec_sc in secondary_scores.items():
@@ -201,10 +239,12 @@ def main() -> None:
             "seed": seed,
             "protocol": primary_protocol,
             "en_prompt_key": args.en_prompt_key,
+            "prompt_conditions": list(multi_prompts.keys()),
             "notes_used_at_test": protocol_uses_notes_at_test(primary_protocol),
             "test_scores_csv": str(scores_csv),
             "telemetry": telemetry.to_dict(),
             "p1_image_prompt": p1_report,
+            "p1_multi_condition": p1_multi_report,
             "secondary": secondary_results,
         }
         out_path = run_dir / "results.json"
@@ -220,6 +260,8 @@ def main() -> None:
         )
         print(f"[Stage 2] Saved -> {out_path}")
         print(f"  P1 (image+prompt, no notes): {p1_report['summary']}")
+        if p1_multi_report is not None:
+            print(f"  P1 Multi-Condition ({list(multi_prompts.keys())}): {p1_multi_report['summary']}")
         for sec_k, sec_v in secondary_results.items():
             print(f"  Secondary {sec_k}: {sec_v['summary']}")
         print(f"  Peak VRAM (MB): {telemetry.peak_vram_allocated_mb}")

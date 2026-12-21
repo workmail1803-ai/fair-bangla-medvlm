@@ -30,7 +30,7 @@ Template:
 - Consequences: comparable to FairCLIP; much less truncation; cheaper translation.
 
 ## ADR-003: Pre-registered primary endpoints and model-selection rule
-- Date: 2026-12-20 · Status: **PROPOSED** (needs team + supervisor approval → P0-T04) · Session: S-002
+- Date: 2026-12-20 · Status: **ACCEPTED** (team + supervisor Dr. Md. Ashraful Alam confirmed 2026-12-21, Session S-006 → `P0-T04` DONE) · Session: S-002 / S-006
 - Decision:
   - **Primary endpoints:** test AUC and **race ES-AUC**, for EN and BN, under Protocol P1 (ADR-004). All other metrics, attributes and conditions are secondary.
   - **Model selection (validation only):** maximise the mean validation ES-AUC (over race, gender, ethnicity, language × EN/BN), subject to validation AUC ≥ plain_lora validation AUC − 1.0 point.
@@ -115,8 +115,8 @@ Template:
 - Consequences: `P1-T02` and `P1-T15` are marked `DONE`, and Gate `G-P1` is `PASSED`, unblocking Phase 2 (`P2-T03` FairCLIP reproduction). Any future prompt modification requires a superseding ADR.
 - Alternatives considered: leaving prompts unfrozen during evaluation (rejected: confounds cross-lingual comparisons).
 
-## ADR-015: Gate G0 FairCLIP reproduction diagnosis and proposed acceptance of `R-003`
-- Date: 2026-12-20 · Status: **PROPOSED** (needs team + supervisor sign-off before marking Gate `G0` PASSED) · Session: S-004 · Related tasks: P2-T03, P2-T04
+## ADR-015: Gate G0 FairCLIP reproduction diagnosis and acceptance of `R-003`
+- Date: 2026-12-20 · Status: **ACCEPTED** (confirmed by supervisor Dr. Md. Ashraful Alam, 2026-12-21, Session S-006 → Gate `G0` PASSED) · Session: S-004 / S-006 · Related tasks: P2-T03, P2-T04
 - Context: Pre-registered Gate `G0` required 3-seed `fairclip_repro` (CLIP ViT-B/16, EN, Protocol P1) to fall within ±2.00 pp of published FairCLIP CVPR 2024 Table 3 (`R-001`: `70.24 ± 1.26%` AUC, `65.50 ± 2.60%` Race ES-AUC). Our clean 3-seed run (`R-003`, seeds `{42, 123, 2026}`, strict validation-only selection, `git_dirty: false`) achieved **`68.22 ± 3.90%` test AUC** (**−2.02 pp** vs `70.24%`) and **`66.29 ± 3.62%` Race ES-AUC** (**+0.79 pp** vs `65.50%`), alongside Gender ES-AUC `64.94%` (−0.45 pp vs `65.39%`) and Ethnicity ES-AUC excl. unknown `64.12%` (+0.79 pp vs `63.33%`).
 - Root-cause diagnosis from official `FairCLIP/finetune_FairCLIP.py` (ADR-005):
   1. **Test-set checkpoint selection inflation in official FairCLIP:** The official script evaluates test every epoch and selects `best_auc` on the **test split**, inflating published mean AUC and artificially reducing seed SD. Under our strict validation-only rule (ADR-003), Seed 42 selected Epoch 2 (`val AUC 65.45% → test 63.78%`), pulling the 3-seed average down by 0.02 pp past the −2.00 pp line even though Seeds 123 (`69.78%`) and 2026 (`71.09%`) directly match Table 3.
@@ -132,3 +132,10 @@ Template:
 - Decision: Run `P3-T02` (500 notes stratified across `glaucoma × race`, seed 42) on a strictly Private Kaggle `T4 × 2` kernel using our current 112-term draft glossary (`data/glossary/glaucoma_en_bn.json`). **Keep full 10,000-note translation (`P3-T03`) strictly gated** on completing H5 medical glossary review and P3-T02 human inspection of 30 pilot notes.
 - Consequences: Produces real Bangla/BN-CM pilot data and QC diagnostics early without risking wasted compute on all 10,000 notes before medical glossary sign-off. All derived pilot notes stay strictly private (Private Kaggle kernel + local git-ignored `outputs/stage1/pilot_500/`, CC BY-NC-ND 4.0 compliant).
 - Alternatives considered: waiting to run even the 500-note pilot until after H5 (rejected by user; pilot outputs actively aid the medical review itself) or running all 10,000 notes before H5 (rejected: high rework risk if the medical reviewer updates glossary terms).
+
+## ADR-017: Authorize full 10,000-note Stage 1 manifest v1 (`P3-T03`) on Kaggle `T4 × 2` after clean `R-004` pilot
+- Date: 2026-12-21 · Status: ACCEPTED (explicit user + supervisor confirmation after `R-004`) · Session: S-006 · Related tasks: P3-T01, P3-T02, P3-T03, P3-T05, P3-T06
+- Context: Following supervisor confirmation of `G0` / `THESIS_MASTER_PLAN.md` and the verified `R-004` 500-note pilot (`0%` sentinel leaks, `100%` clinical number preservation, `5.2%` negation mismatch, `0.871` LaBSE cosine), the user explicitly instructed launching the full 10,000-note translation on Kaggle `T4 × 2` (~1.1 hrs wall-time, ~2.1 GPU-hrs) to generate manifest v1 (`P3-T03`) and enable immediate downstream QC (`P3-T04`), Tokenization Tax (`P3-T08`), and Stage 2/3 experiments.
+- Decision: Run `P3-T03` across all 10,000 Harvard-FairVLMed summaries sharded 5,000 + 5,000 across Kaggle `T4 × 2` (`nafishossainmomen/fair-bangla-vlm-stage1-10k`, strictly Private) using the verified `ea3a73a` pipeline and 112-term glossary to produce **manifest v1**. Retain `P3-T05` (flagged-note fixes + medical glossary refinements → **manifest v2**) and `P3-T06`/`P3-T07` (200-note dual-rater human review, κ ≥ 0.60, critical errors < 5%) as mandatory requirements before marking Gate **G1 = PASSED** or freezing `results-v1` (Gate `G3`).
+- Consequences: Produces the full 10,000-note paired `EN / BN / BN-CM / BT-EN` manifest v1 immediately while maintaining full transparency and reserving Gate `G1` for completed human review. All derived notes remain strictly private (CC BY-NC-ND 4.0 / `ADR-011`).
+- Alternatives considered: holding all compute idle until external raters finish (rejected per user/supervisor timeline; manifest v1 accelerates QC, Tokenization Tax, and pilot Stage 3 calibration).

@@ -45,7 +45,7 @@ flowchart LR
 | P0-T01 | Build 3-stage pipeline scaffold | AI | — | — | DONE |
 | P0-T02 | Download and verify Harvard-FairVLMed | AI | — | — | DONE |
 | P0-T03 | Dataset statistics and label-leakage analysis | AI | P0-T02 | — | DONE |
-| P0-T04 | Thesis master plan + defence Q&A | AI+HR | P0-T03 | — | REVIEW |
+| P0-T04 | Thesis master plan + defence Q&A | AI+HR | P0-T03 | — | DONE |
 | P0-T05 | Agent operating system (AGENTS.md, state files, status script) | AI | — | — | DONE |
 | P0-T06 | End-to-end synthetic smoke test | AI | P0-T01 | — | DONE |
 | P1-T01 | Remove test-time note leakage; add evaluation protocols P1–P4 | AI | P1-T14 | W1 | DONE |
@@ -71,7 +71,7 @@ flowchart LR
 | P2-T04 | Reproduction report `docs/reports/G0_reproduction.md` | AI | P2-T03 | W3 | DONE |
 | P3-T01 | Expand the ophthalmology glossary to about 100 terms + abbreviations | AI+HR | — | W2 | REVIEW |
 | P3-T02 | 500-note pilot translation + manual inspection | AI+HR | P1-T08, P3-T01 | W3 | REVIEW |
-| P3-T03 | Full 10k translation → manifest v1 | AI | P3-T02 | W3 | TODO |
+| P3-T03 | Full 10k translation → manifest v1 | AI | P3-T02 | W3 | DOING |
 | P3-T04 | Automatic QC report | AI | P3-T03 | W4 | TODO |
 | P3-T05 | Fix flagged notes → manifest v2 (frozen, hashed) | AI+HR | P3-T04 | W4 | TODO |
 | P3-T06 | Human review: guideline, rater recruitment, 200-note ratings | HUMAN | P3-T03 | W4–5 | TODO |
@@ -137,9 +137,9 @@ flowchart LR
 - **Key findings:** prevalence 50.5%; Black 64.9% vs White 47.9%; negation phrases in 31.7% of negatives vs 15.2% of positives (the note leaks the label); test Spanish n = 31.
 - **DoD:** [x] script reproducible with stdlib [x] registered
 
-### P0-T04 · Thesis master plan + defence Q&A · `AI+HR` · REVIEW
+### P0-T04 · Thesis master plan + defence Q&A · `AI+HR` · DONE
 - **Outputs:** `docs/THESIS_MASTER_PLAN.md`
-- **DoD:** [x] written [ ] **team + supervisor have reviewed and agreed on RQs, hypotheses and primary endpoints** (then set DONE and freeze ADR-003)
+- **DoD:** [x] written [x] **team + supervisor have reviewed and agreed on RQs, hypotheses and primary endpoints** (confirmed 2026-12-21, `ADR-003` ACCEPTED)
 
 ### P0-T05 · Agent operating system · `AI` · DONE
 - **Outputs:** `AGENTS.md`, `docs/agent/{STATE,TASKS,DECISIONS,SESSION_LOG,RESULTS_REGISTRY}.md`, `scripts/thesis_status.py`, `.agents/skills/colab-operator/`
@@ -276,7 +276,7 @@ flowchart LR
 ### P3-T02 · 500-note pilot · `AI+HR` · REVIEW
 - **DoD:** [x] stratified 500 (label × race) translated on Kaggle T4 (`outputs/stage1/pilot_500_v2/`, `0.1059 GPU-hrs`, `git_dirty: false`, `R-004`, authorized by `ADR-016`) [x] QC stats (`0%` sentinel leaks, `100%` number preservation, `5.2%` negation mismatch, `4.4%` laterality mismatch, LaBSE `0.871`, chrF++ `58.5`, CLIP `6.86×` Tokenization Tax) [ ] 30 notes inspected by a human, with issues logged [ ] go/no-go decision recorded
 
-### P3-T03 · Full translation → manifest v1 · `AI` · TODO
+### P3-T03 · Full translation → manifest v1 · `AI` · DOING
 - **DoD:** [ ] `data/processed/fairvlmed_paired_en_bn.csv` with `note_en, note_bn, note_bn_cm, note_bt_en` + QC columns, 10,000 rows, no empty BN [ ] GPU-hours logged
 
 ### P3-T04 · Automatic QC report · `AI` · TODO

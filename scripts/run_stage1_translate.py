@@ -36,6 +36,8 @@ def parse_args() -> argparse.Namespace:
         help="Stratified pilot subset size across glaucoma x race (e.g., 500 for P3-T02).",
     )
     parser.add_argument("--run-name", type=str, default=None, help="Subdirectory under outputs/stage1/ for outputs.")
+    parser.add_argument("--shard-index", type=int, default=0, help="0-based shard index for parallel dual-GPU translation.")
+    parser.add_argument("--num-shards", type=int, default=1, help="Total number of shards (e.g., 2 across Kaggle T4 x2).")
     parser.add_argument("--skip-token-report", action="store_true")
     parser.add_argument("--smoke-test", action="store_true", help="Run on synthetic pilot notes.")
     return parser.parse_args()
@@ -148,6 +150,16 @@ def main() -> None:
     cleaned_df, clean_report = clean_fairvlmed_dataframe(raw_df)
     print(f"[Stage 1] Cleaning report: {json.dumps(clean_report.to_dict(), indent=2)}")
 
+    if args.num_shards > 1:
+        if not (0 <= args.shard_index < args.num_shards):
+            raise ValueError(f"Invalid shard_index={args.shard_index} for num_shards={args.num_shards}")
+        total_n = len(cleaned_df)
+        chunk = (total_n + args.num_shards - 1) // args.num_shards
+        start_i = args.shard_index * chunk
+        end_i = min(total_n, start_i + chunk)
+        cleaned_df = cleaned_df.iloc[start_i:end_i].reset_index(drop=True)
+        print(f"[Stage 1] Shard {args.shard_index}/{args.num_shards}: rows [{start_i}:{end_i}) ({len(cleaned_df)} notes)", flush=True)
+
     translated_df = run_translation_pipeline(
         df=cleaned_df,
         glossary_path=cfg["paths"]["glossary_path"],
@@ -163,6 +175,26 @@ def main() -> None:
         bt_threshold=s1["back_translation_threshold"],
         qc_cfg=s1.get("qc"),
     )
+
+    if args.num_shards > 1:
+        shard_dir = resolve_run_dir(cfg["paths"]["output_dir"], "stage1", args.run_name or "full_10k", smoke_test=bool(args.smoke_test))
+        shard_csv = shard_dir / f"shard_{args.shard_index}_of_{args.num_shards}.csv"
+        translated_df.to_csv(shard_csv, index=False, encoding="utf-8")
+        elapsed_sec = round(time.perf_counter() - t0, 2)
+        shard_meta = {
+            "shard_index": args.shard_index,
+            "num_shards": args.num_shards,
+            "n_translated": len(translated_df),
+            "elapsed_seconds": elapsed_sec,
+            "gpu_hours": round(elapsed_sec / 3600.0, 6),
+            "cleaning_report": clean_report.to_dict(),
+            "qc_summary": summarize_qc(translated_df),
+        }
+        (shard_dir / f"shard_{args.shard_index}_of_{args.num_shards}.json").write_text(
+            json.dumps(shard_meta, indent=2), encoding="utf-8"
+        )
+        print(f"[Stage 1] Saved shard {args.shard_index}/{args.num_shards} -> {shard_csv} ({len(translated_df)} rows, {elapsed_sec}s)", flush=True)
+        return
 
     is_pilot = (args.stratified_limit is not None) or (args.limit is not None) or (args.run_name is not None)
     if args.smoke_test:

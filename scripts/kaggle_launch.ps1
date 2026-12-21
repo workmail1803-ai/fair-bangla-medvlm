@@ -215,6 +215,7 @@ def main():
         run_stream(dl_cmd, cwd=str(WORK_DIR))
 
     if PARALLEL_DUAL_GPU and torch.cuda.device_count() >= 2 and len(COMMANDS) >= 2:
+        import time as _time
         print(f"[KaggleRunner] Launching {len(COMMANDS)} commands across 2 GPUs in waves of 2...", flush=True)
         for wave_start in range(0, len(COMMANDS), 2):
             wave = COMMANDS[wave_start:wave_start + 2]
@@ -225,8 +226,11 @@ def main():
                     parts[0] = sys.executable
                 env = os.environ.copy()
                 env["CUDA_VISIBLE_DEVICES"] = str(gpu_idx)
+                env["HF_HOME"] = f"/tmp/hf_cache_gpu{gpu_idx}"
                 print(f"[KaggleRunner][GPU {gpu_idx}] Start: {' '.join(parts)}", flush=True)
                 procs.append((gpu_idx, parts, subprocess.Popen(parts, cwd=str(WORK_DIR), env=env)))
+                if gpu_idx == 0 and len(wave) > 1:
+                    _time.sleep(3)
             for gpu_idx, parts, p in procs:
                 rc = p.wait()
                 if rc != 0:
