@@ -261,7 +261,7 @@ def main() -> None:
         print(f"[Stage 2] Saved -> {out_path}")
         print(f"  P1 (image+prompt, no notes): {p1_report['summary']}")
         if p1_multi_report is not None:
-            print(f"  P1 Multi-Condition ({list(multi_prompts.keys())}): {p1_multi_report['summary']}")
+            print(f"  P1 Multi-Condition ({list(multi_prompts.keys())}): {p1_multi_report.get('summary_by_condition')}")
         for sec_k, sec_v in secondary_results.items():
             print(f"  Secondary {sec_k}: {sec_v['summary']}")
         print(f"  Peak VRAM (MB): {telemetry.peak_vram_allocated_mb}")
