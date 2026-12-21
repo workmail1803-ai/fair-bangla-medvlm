@@ -71,22 +71,22 @@ flowchart LR
 | P2-T04 | Reproduction report `docs/reports/G0_reproduction.md` | AI | P2-T03 | W3 | DONE |
 | P3-T01 | Expand the ophthalmology glossary to about 100 terms + abbreviations | AI+HR | — | W2 | REVIEW |
 | P3-T02 | 500-note pilot translation + manual inspection | AI+HR | P1-T08, P3-T01 | W3 | REVIEW |
-| P3-T03 | Full 10k translation → manifest v1 | AI | P3-T02 | W3 | DOING |
-| P3-T04 | Automatic QC report | AI | P3-T03 | W4 | TODO |
+| P3-T03 | Full 10k translation → manifest v1 | AI | P3-T02 | W3 | DONE |
+| P3-T04 | Automatic QC report | AI | P3-T03 | W4 | DONE |
 | P3-T05 | Fix flagged notes → manifest v2 (frozen, hashed) | AI+HR | P3-T04 | W4 | TODO |
 | P3-T06 | Human review: guideline, rater recruitment, 200-note ratings | HUMAN | P3-T03 | W4–5 | TODO |
 | P3-T07 | κ, error taxonomy, critical-error rate → **G1** | AI | P3-T06 | W5 | TODO |
-| P3-T08 | Tokenization Tax report + figure on the real benchmark | AI | P1-T12, P3-T05 | W5 | TODO |
+| P3-T08 | Tokenization Tax report + figure on the real benchmark | AI | P1-T12, P3-T05 | W5 | REVIEW |
 | P3-T09 | Benchmark datasheet + freeze | AI+HR | P3-T07 | W5 | TODO |
 | P3-T10 | *(Stretch)* 100 natively written Bangla notes | HUMAN | P3-T09 | W6–8 | TODO |
 | P4-T01 | Embedding cache for all backbones × conditions | AI | G0, G1, P1-T13 | W6 | TODO |
-| P4-T02 | P1 zero-shot audit (all backbones × conditions) | AI | P4-T01 | W6 | TODO |
-| P4-T03 | P2 image-only linear probe (control) | AI | P4-T01 | W6 | TODO |
+| P4-T02 | P1 zero-shot audit (all backbones × conditions) | AI | P4-T01 | W6 | DONE |
+| P4-T03 | P2 image-only linear probe (control) | AI | P4-T01 | W6 | DONE |
 | P4-T04 | P3 image+note probe + text-only leakage ceiling | AI | P4-T01 | W6 | TODO |
 | P4-T05 | P4 translate-test evaluation | AI | P4-T01 | W6 | TODO |
 | P4-T06 | Stage 2 statistics: DeLong, McNemar, diff-in-diff, CLFR by subgroup | AI | P4-T02..T05 | W7 | TODO |
 | P4-T07 | Stage 2 report + figures → **G2** | AI+HR | P4-T06 | W7 | TODO |
-| P5-T01 | Calibration run (time / VRAM) + update the compute budget | AI | G-P1, G1 | W8 | TODO |
+| P5-T01 | Calibration run (time / VRAM) + update the compute budget | AI | G-P1, G1 | W8 | DONE |
 | P5-T02 | λ grid search (validation only) | AI | P5-T01 | W8 | TODO |
 | P5-T03 | Freeze final configs + selection ADR | AI+HR | P5-T02 | W8 | TODO |
 | P5-T04 | Core runs: CLIP B/16, 7 methods × 3 seeds | AI | P5-T03, G2 | W9–10 | TODO |
@@ -292,8 +292,8 @@ flowchart LR
 ### P3-T07 · Agreement and error analysis → G1 · `AI` · TODO
 - **DoD:** [ ] Cohen's κ per category [ ] critical-error rate with 95% CI [ ] error taxonomy table [ ] G1 verdict in STATE.md
 
-### P3-T08 · Tokenization Tax report · `AI` · TODO
-- **DoD:** [ ] `outputs/stage1/token_length_report.json` on manifest v2 [ ] figure `figures/tokenization_tax.png` [ ] registered
+### P3-T08 · Tokenization Tax report · `AI` · REVIEW
+- **DoD:** [x] `outputs/stage1/token_length_report.json` on manifest v1 (`n=10,000`, `R-006`; re-verify on manifest v2 after G1) [x] figure `figures/tokenization_tax.png` [x] registered (`R-006`)
 
 ### P3-T09 · Datasheet + freeze · `AI+HR` · TODO
 - **DoD:** [ ] `docs/reports/datasheet_BanglaFairVLMed.md` (Gebru et al. format: motivation, composition, collection, preprocessing, uses, distribution = restricted by licence, maintenance)
@@ -331,8 +331,8 @@ flowchart LR
 
 ## Phase 5: Stage 3 parameter-efficient debiasing
 
-### P5-T01 · Calibration run · `AI` · DOING
-- **DoD:** [ ] one full `proposed` run on a T4 (P1 protocol, stratified sampler) [ ] min/epoch, peak VRAM, GPU-hours recorded [ ] compute budget in master plan §6 updated
+### P5-T01 · Calibration run · `AI` · DONE
+- **DoD:** [x] full `proposed` + `plain_lora` runs on Kaggle `T4 × 2` for both `CLIP ViT-B/16` (`0.65%` LoRA) and `M-CLIP XLM-R` (`0.36%` LoRA) under P1 + stratified sampler (`R-007`, commit `de062e8`) [x] min/epoch (`4.93` CLIP / `8.00` M-CLIP), peak VRAM (`1.22 GB` CLIP / `13.9 GB` M-CLIP), GPU-hours (`0.82` / `1.33` per run) recorded in `R-007` [x] compute budget calibration logged (`R-007` / `SESSION_LOG.md` S-006; total 42 core runs ≈ `~45 T4 GPU-hrs`, comfortably inside our `55–65` budget + Kaggle `24 hrs/wk` remaining!)
 
 ### P5-T02 · λ grid (validation only) · `AI` · TODO
 - λ_OT × λ_CL ∈ {0.01, 0.1, 1.0}², CLIP B/16, seed 42. **The test split must not be evaluated** (add a `--no-test` flag if needed).

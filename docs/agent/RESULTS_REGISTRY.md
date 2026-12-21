@@ -222,5 +222,49 @@ Template:
 
 ---
 
+### R-007 — Stage 3 Calibration (`P5-T01`): Parameter-Efficient Debiasing (`plain_lora` vs `proposed` LoRA + Multi-Attr Sinkhorn OT + CL) on CLIP ViT-B/16 & M-CLIP XLM-R
+
+- **Task:** `P5-T01` (manifest v1 per `ADR-017`, default pre-registered hyperparameters `r=8, both, λ_OT=0.1, λ_CL=0.1` prior to `P5-T02` validation-only λ grid search and Gate `G1` human rating for manifest v2)
+- **Date:** 2026-12-21
+- **Status:** REAL (trained on all `7,000` real paired EN+BN training scans, validated on `1,000` validation scans with strict `ADR-003` validation-only checkpoint selection, evaluated ONCE on all `2,000` real test patients under primary Protocol P1 with zero test-time clinical notes; `git_dirty: false`)
+- **Run dirs:**
+  - `outputs/stage3/plain_lora_hf_clip_r8_both_en_bn_seed42/`
+  - `outputs/stage3/proposed_hf_clip_r8_both_en_bn_seed42/`
+  - `outputs/stage3/plain_lora_mclip_xlmr_r8_both_en_bn_seed42/`
+  - `outputs/stage3/proposed_mclip_xlmr_r8_both_en_bn_seed42/`
+- **Git commit:** `de062e8` (`git_dirty: false`)
+- **Manifest:** `data/processed/fairvlmed_paired_en_bn.csv` (manifest v1, `SHA-256: 2448d0f9...`, `R-006`)
+- **Config:** `configs/stage3_lora_ot.yaml` (`r=8`, `alpha=16`, `dropout=0.05`, `placement=both`, `lr=1e-4`, `batch_size=32`, `grad_accum=2`, `epochs=10`, `stratified_sampler=true` min 4/group, `λ_OT=0.1`, `λ_CL=0.1`, `ot_attributes=[race, gender, ethnicity, language, note_language]`, frozen `configs/prompts.yaml`, `seed=42`, `--run-explainability`, `n_bootstrap=1000`)
+- **Hardware / Compute (Kaggle Private `NvidiaTeslaT4` `T4 × 2`):**
+  - `CLIP ViT-B/16` (`plain_lora` / `proposed`): **`983,040` / `150.6M` params (`0.6527%`)**, peak VRAM **`1,221.6 MB`** (`1.19 GB` — `2.4×` lower than FairCLIP full-FT `2.91 GB`!), **`4.92–4.93 min/epoch`**, `0.8204` + `0.8223` = `1.6427` GPU-hrs.
+  - `M-CLIP XLM-R` (`plain_lora` / `proposed`): **`1,327,104` / `367.4M` params (`0.3612%`)**, peak VRAM `13,914–13,916 MB`, **`7.43–8.00 min/epoch`**, `1.2391` + `1.3339` = `2.5730` GPU-hrs.
+  - **Total `R-007` compute:** `4.2157` T4 GPU-hrs (`~80 min` wall-time across 4 parallel Kaggle T4 GPUs).
+- **Key numbers (Real test set, $n = 2,000$, Protocol P1 image + prompts only, `seed=42`):**
+
+| Backbone & Method | Trainable Params | Best Ep | EN Test AUC [95% CI] | BN Test AUC [95% CI] | EN→BN Gap | Race ES-AUC (EN / BN) | CLFR / Harmful FN-Flip (BN vs EN) | Cohen's $\kappa$ | Missed/1k (EN / BN) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| *CLIP ViT-B/16 Zero-Shot (`R-005`)* | `0%` | — | `47.16%` [44.5, 49.8] | `51.74%` [49.2, 54.2] | `−4.58 pp` | `42.90%` / `45.26%` | `44.90%` / `9.78%` | `−0.059` | `439.0` / `295.0` |
+| *FairCLIP-repro Full-FT (`R-003`, 3-seed)* | `100%` (`149.6M`) | `2–6` | `68.22 ± 3.90%` | *EN-only* | — | `66.29%` / — | — | — | `235.8` / — |
+| **CLIP `plain_lora`** (`R-007`) | **`0.65%`** (`983k`) | `6/10` | **`70.33%`** [68.01, 72.61] | **`61.99%`** [59.60, 64.28] | `+8.34 pp` | `62.52%` / `55.40%` | `41.45%` / `33.92%` | `0.1416` | `200.5` / `308.0` |
+| **CLIP `proposed` (OT+CL)** (`R-007`) | **`0.65%`** (`983k`) | `10/10` | **`69.74%`** [67.32, 71.88] | **`56.24%`** [53.51, 58.74] | `+13.50 pp` | `62.01%` / `52.91%` | `51.70%` / **`17.79%`** | `0.0041` | `204.0` / **`147.5`** |
+| *M-CLIP XLM-R Zero-Shot (`R-005`)* | `0%` | — | `45.60%` [43.1, 48.0] | `40.81%` [38.2, 43.3] | `+4.79 pp` | `41.30%` / `37.96%` | `0.75%`* / `0.39%`* | `−0.004` | `2.5`* / `2.0`* |
+| **M-CLIP `plain_lora`** (`R-007`) | **`0.36%`** (`1.33M`) | `10/10` | **`70.71%`** [68.41, 72.92] | `46.65%` [44.19, 49.20] | `+24.05 pp` | `66.24%` / `41.93%` | `51.75%` / `66.67%` | `0.0075` | `164.5` / `504.0` |
+| **M-CLIP `proposed` (OT+CL)** (`R-007`) | **`0.36%`** (`1.33M`) | `7/10` | **`69.74%`** [67.41, 71.97] | **`54.20%`** [51.65, 56.55] | **`+15.54 pp`** | `61.89%` / **`50.01%`** | **`39.80%`** / **`22.87%`** | **`0.2067`** | `190.5` / **`226.0`** |
+
+- **Paired DeLong Head-to-Head Tests ($n = 2,000$ same test patients):**
+  - `M-CLIP proposed` vs `M-CLIP plain_lora`: **Bangla AUC `+7.55 pp`** ($z = +7.39$, **$p < 10^{-12}$**); English AUC `−0.97 pp` ($p = 0.0539$, n.s., **satisfies ADR-003 `1.0 pp` AUC floor**).
+  - `M-CLIP proposed` vs `M-CLIP zero-shot`: **English `+24.14 pp`** ($p < 10^{-30}$), **Bangla `+13.39 pp`** ($z = +7.28$, **$p < 10^{-12}$**).
+  - `CLIP proposed` vs `CLIP zero-shot`: **English `+22.58 pp`** ($p < 10^{-30}$), **Bangla `+4.50 pp`** ($z = +2.15$, $p = 0.0316$).
+  - `CLIP proposed` vs `CLIP plain_lora`: English `−0.59 pp` ($p = 0.251$, n.s.); Bangla `−5.75 pp` ($p = 9.4 \times 10^{-5}$) — note `plain_lora` exhibited erratic single-epoch validation spikes (`ep 6 = 60.95%`, collapsing back to `37.9%–45.1%` in `ep 7–10`), whereas `proposed` climbed monotonically (`42.4% → 57.8%` through `ep 10`), cut `CL` loss `4.2×` (`0.3795 → 0.0901`), cut harmful FN-flips nearly in half (`33.92% → 17.79%`), and cut missed BN cases `>2×` (`308.0 → 147.5 / 1,000`).
+- **Demographic Embedding Leakage Probes (`P6-T03`, image encoder):**
+  - `CLIP plain_lora` → `CLIP proposed`: Race probe AUC **`87.63% → 86.31%`** (`−1.32 pp`), Gender `60.05% → 58.95%` (`−1.10 pp`), Language `61.23% → 59.05%` (`−2.18 pp`).
+  - `M-CLIP plain_lora` → `M-CLIP proposed`: Language probe `57.58% → 56.91%`, Race `85.30% → 86.35%`, Gender `60.70% → 61.00%`.
+- **Per-Race Subgroup AUCs (Asian / Black / White):**
+  - `CLIP plain_lora` → `proposed`: EN `79.17/72.70/69.06%` → `75.98/74.08/67.87%` (Black EN **`+1.38 pp`**); BN `68.26/66.03/60.39%` → `60.68/56.74/57.57%`.
+  - `M-CLIP plain_lora` → `proposed`: EN `75.97/70.92/69.43%` → `78.71/67.52/68.23%` (Asian EN `+2.74 pp`); **BN `42.16/51.68/44.91%` → `51.55/58.55/52.81%`** (every racial group gains `+6.9` to `+9.4 pp` in Bangla!).
+- **Calibration / Compute Notes (`P5-T01`):** Proves `LoRA (0.36–0.65%)` matches full-FT English AUC (`~70%`) at `1.22 GB` VRAM on CLIP (`0.82 GPU-hrs/run`) and `13.9 GB` VRAM on M-CLIP (`1.24–1.33 GPU-hrs/run`). Both `proposed` Bangla validation curves are still rising cleanly at Epoch 10 under default `λ_OT=0.1, λ_CL=0.1`, directly motivating **`P5-T02` validation-only λ grid search** (`λ_OT × λ_CL ∈ {0.01, 0.1, 1.0}²`, `--no-test`). Artifacts: `docs/results/stage3_p5t01_summary.csv`, `figures/stage3_p5t01_comparison.png`.
+
+---
+
 ### Explicitly NOT registered
 - `outputs/_smoke/stage3/proposed_hf_clip_r8_both_seed42/` (relocated from `outputs/stage3/` by P1-T09), `outputs/_smoke/stage1/translation_smoke/`, `outputs/_smoke/stage2/clip_vit_b16_p1_image_prompt_en_seed42/`, and `outputs/_smoke/stage3/proposed_hf_clip_r8_both_en_bn_seed42/`: **synthetic smoke tests** for pipeline/GPU verification only. Never report in tables, figures, or slides.

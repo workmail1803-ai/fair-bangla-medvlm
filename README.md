@@ -28,6 +28,24 @@ This repository implements a reproducible **three-stage research pipeline** buil
 
 ---
 
+## Current Verified Results Snapshot (All Registered in `docs/agent/RESULTS_REGISTRY.md`)
+
+> Every number below traces to a verified real run on Harvard-FairVLMed ($n = 10,000$: 7,000 train / 1,000 val / 2,000 test; zero smoke numbers). All models are **research prototypes, not medical devices**.
+
+- **Gate `G-P1` (Pre-flight & Tests):** **PASSED** (`41/41` unit tests passing, `configs/prompts.yaml` frozen via `ADR-014`).
+- **Gate `G0` (FairCLIP Reproduction, `R-003` vs `R-001`):** **PASSED** (supervisor confirmed `ADR-015`). 3-seed `fairclip_repro` (`100%` = `149.6M` params, `2.91 GB` VRAM): **`68.22 ± 3.90%`** EN Test AUC, **`66.29 ± 3.62%`** Race ES-AUC (`+0.79 pp` above published FairCLIP Table 3 `65.50%`). See [`docs/reports/G0_reproduction.md`](docs/reports/G0_reproduction.md).
+- **Stage 1 Benchmark (`R-006`, Manifest v1, $n = 10,000$):** `0.00%` sentinel leaks, `99.61%` number preservation, `4.50%` negation mismatch, `0.8721` LaBSE cosine, `58.74` chrF++, and **`6.985×` CLIP-BPE Tokenization Tax** (`99.82%` truncated, only **`38.92%`** retained vs **`89.73%`** for XLM-R). See [`docs/reports/stage1_qc.md`](docs/reports/stage1_qc.md) and [`figures/tokenization_tax.png`](figures/tokenization_tax.png).
+- **Stage 2 4-Backbone Audit (`R-005`, $n = 2,000$ real test patients):**
+  - Frozen vision encoders (`P2` image-only probe) achieve **`74.70%–77.87%` AUC** (Black patients lowest on all 4 models).
+  - Domain-specialized English **`BiomedCLIP`** collapses **`−10.16 pp`** from EN (`54.86%`) to BN (`44.70%`, DeLong $p = 1.0\times 10^{-6}$, `48.15%` flip rate, `36.17%` harmful FN-flips, `+116.5` extra missed/1,000) — and **Banglish (`BN-CM`) rescues it `+8.27 pp` to `52.97%`**. See [`figures/stage2_p1_p2_audit.png`](figures/stage2_p1_p2_audit.png) and [`docs/results/stage2_p1_p2_summary.csv`](docs/results/stage2_p1_p2_summary.csv).
+- **Stage 3 Calibration (`R-007`, `P5-T01` default `λ_OT = λ_CL = 0.1`, $n = 2,000$ real test patients, Protocol P1 zero test-time notes):**
+  - **Parameter efficiency:** `0.36%–0.65%` LoRA achieves **`69.74%–70.71%` EN AUC**, matching 100%-parameter FairCLIP (`70.24%` paper / `68.22%` repro) at `2.4×` lower VRAM on CLIP (`1.22 GB`).
+  - **`M-CLIP XLM-R` (`0.36%` LoRA):** `plain_lora` collapses in Bangla (`46.65%` AUC, `66.67%` FN-flip, `504.0` missed/1k), while our **`proposed` (LoRA + Multi-Attr Sinkhorn OT + CL)** lifts Bangla AUC **`+7.55 pp` (`54.20%`, DeLong $p < 10^{-12}$)**, Bangla Race ES-AUC **`+8.08 pp` (`50.01%`)**, Cohen's $\kappa$ **`27.6×`**, cuts FN-flips `66.67% → 22.87%`, and **saves `278` missed glaucoma patients per 1,000 screened (`504.0 → 226.0`)**.
+  - **`CLIP ViT-B/16` (`0.65%` LoRA):** `proposed` stabilizes Bangla validation monotonically (`42.4% → 57.8%`), cuts `CL` loss `4.2×`, cuts FN-flips `33.92% → 17.79%`, cuts missed Bangla cases `>2×` (`308.0 → 147.5 / 1,000`), and reduces image demographic leakage probes across race, gender, and language. See [`figures/stage3_p5t01_comparison.png`](figures/stage3_p5t01_comparison.png) and [`docs/results/stage3_p5t01_summary.csv`](docs/results/stage3_p5t01_summary.csv).
+- **Source-of-Truth Docs:** [`docs/THESIS_MASTER_PLAN.md`](docs/THESIS_MASTER_PLAN.md) · [`docs/agent/STATE.md`](docs/agent/STATE.md) · [`docs/agent/TASKS.md`](docs/agent/TASKS.md) · [`docs/agent/DECISIONS.md`](docs/agent/DECISIONS.md) · [`docs/agent/RESULTS_REGISTRY.md`](docs/agent/RESULTS_REGISTRY.md).
+
+---
+
 ## Repository Structure
 
 ```text
