@@ -2,37 +2,74 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Any
 
 import pandas as pd
+
+# Common Bengali orthographic variants emitted by NMT models for core ophthalmology terms
+_BN_ORTHO_VARIANTS: dict[str, list[str]] = {
+    "গ্লুকোমা": ["গ্লুকোমা", "গ্লকোমা", "গ্লোকোমা", "গ্লুকোম"],
+    "ক্যাটার্যাক্ট": ["ক্যাটার্যাক্ট", "ক্যাটরাক্ট", "ছানি"],
+    "রেটিনা": ["রেটিনা"],
+    "ইন্ট্রাঅকুলার চাপ": ["ইন্ট্রাঅকুলার চাপ", "ইন্ট্রাঅকুলার প্রেসার", "আইওপি"],
+    "অপটিক নার্ভ": ["অপটিক নার্ভ", "অপটিক স্নায়ু"],
+    "অপটিক ডিস্ক": ["অপটিক ডিস্ক"],
+    "ভিজ্যুয়াল ফিল্ড": ["ভিজ্যুয়াল ফিল্ড", "দৃষ্টি ক্ষেত্র"],
+}
+
+# Standard Bengali inflectional case suffixes that may attach to a clinical noun
+_BN_SUFFIX_RE = r"(?:এর|ের|র|কে|তে|য়ে|য়ে|টি|টা|গুলো|গুলি|সমূহ)?"
+
+
+def _nfc(text: str) -> str:
+    return unicodedata.normalize("NFC", str(text))
 
 
 def build_code_mixed_note(
     bn_text: str,
     glossary: list[dict[str, Any]],
 ) -> str:
-    """Restore Bangla ophthalmology glossary terms to English using collision-free longest-match sentinels.
+    """Restore Bangla ophthalmology glossary terms to English using word-boundary-safe longest-match sentinels.
 
-    Terms with `keep_in_en_for_cm: false` (e.g., everyday non-technical words like 'ডান চোখ') remain in Bangla,
-    while clinical/diagnostic terms (e.g., 'গ্লুকোমা', 'কাপ-টু-ডিস্ক অনুপাত', 'ইন্ট্রাঅকুলার চাপ') are restored
-    to English, mirroring how Bangladeshi ophthalmologists write mixed Bangla-English clinical notes.
+    Fixes partial-word corruption (e.g., never slices `রেটিনাল` into `retinaল`) while cleanly keeping
+    attached Bengali case inflections separated by a hyphen (`গ্লুকোমার` -> `glaucoma-র`,
+    `গ্লুকোমাকে` -> `glaucoma-কে`), mirroring real Bangladeshi ophthalmology writing.
     """
-    eligible = [
-        (str(entry["bn"]).strip(), str(entry["en"]).strip())
-        for entry in glossary
-        if entry.get("keep_in_en_for_cm", True)
-        and str(entry.get("bn", "")).strip()
-        and str(entry.get("en", "")).strip()
-    ]
-    # Sort longest Bangla term first so multi-word clinical phrases match before single-word sub-terms
-    eligible.sort(key=lambda pair: len(pair[0]), reverse=True)
+    pairs: list[tuple[str, str]] = []
+    seen_bn: set[str] = set()
+    for entry in glossary:
+        if not entry.get("keep_in_en_for_cm", True):
+            continue
+        en_term = str(entry.get("en", "")).strip()
+        bn_main = _nfc(entry.get("bn", "")).strip()
+        if not en_term or not bn_main:
+            continue
+        variants = [bn_main] + [_nfc(v).strip() for v in entry.get("bn_variants", [])]
+        variants.extend(_BN_ORTHO_VARIANTS.get(bn_main, []))
+        for v in variants:
+            if v and v not in seen_bn:
+                seen_bn.add(v)
+                pairs.append((v, en_term))
 
-    text = str(bn_text)
+    # Sort longest Bangla term first so multi-word phrases match before single-word sub-terms
+    pairs.sort(key=lambda pair: len(pair[0]), reverse=True)
+
+    text = _nfc(bn_text)
     sentinels: list[tuple[str, str]] = []
-    for idx, (bn_term, en_term) in enumerate(eligible):
-        if bn_term in text:
+    for idx, (bn_term, en_term) in enumerate(pairs):
+        # Match ONLY at true Bengali word boundaries (no Bengali letter immediately before;
+        # optional standard case suffix after, followed by non-Bengali character or end-of-string).
+        pat = re.compile(rf"(?<![\u0980-\u09FF]){re.escape(bn_term)}({_BN_SUFFIX_RE})(?![\u0980-\u09FF])")
+        if pat.search(text):
             token = f"__CMTERM_{idx}__"
-            text = text.replace(bn_term, token)
+
+            def _repl(m: re.Match[str], tok: str = token) -> str:
+                suf = m.group(1)
+                return f"{tok}-{suf}" if suf else tok
+
+            text = pat.sub(_repl, text)
             sentinels.append((token, en_term))
 
     for token, en_term in sentinels:

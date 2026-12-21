@@ -76,13 +76,22 @@ def stratified_sample_df(df: pd.DataFrame, n: int, seed: int = 42) -> pd.DataFra
 
 def summarize_qc(df: pd.DataFrame) -> dict[str, object]:
     """Compute concise automatic QC summary statistics for Stage 1 reports (P3-T02 / P3-T04)."""
+    from fair_bangla_vlm.translation.qc import has_unrestored_sentinel
+
     n = max(1, len(df))
     out: dict[str, object] = {"n_notes": int(len(df))}
-    if "translator_selected" in df.columns:
-        out["translator_share"] = {
-            str(k): round(float(v) / n, 4) for k, v in df["translator_selected"].value_counts().items()
-        }
-    for col in ("qc_chrf_pp", "qc_labse_cosine", "qc_bt_f1", "qc_glossary_score", "glossary_score"):
+    for sel_col in ("translation_selected_system", "translator_selected"):
+        if sel_col in df.columns:
+            out["translator_share"] = {
+                str(k): round(float(v) / n, 4) for k, v in df[sel_col].value_counts().items()
+            }
+            break
+    for col in (
+        "qc_bt_chrf_pp",
+        "qc_labse_cosine",
+        "back_translation_f1",
+        "glossary_adherence_score",
+    ):
         if col in df.columns:
             vals = pd.to_numeric(df[col], errors="coerce").dropna()
             if len(vals) > 0:
@@ -90,16 +99,19 @@ def summarize_qc(df: pd.DataFrame) -> dict[str, object]:
                 out[f"{col}_median"] = round(float(vals.median()), 4)
                 out[f"{col}_p10"] = round(float(np.percentile(vals, 10)), 4)
     for col in (
+        "qc_number_preserved",
         "qc_negation_mismatch",
         "qc_laterality_mismatch",
-        "qc_number_loss",
-        "qc_placeholder_loss",
-        "needs_human_review",
+        "back_translation_flag",
     ):
         if col in df.columns:
             rate = float(df[col].astype(bool).mean())
             out[f"{col}_rate"] = round(rate, 4)
             out[f"{col}_count"] = int(df[col].astype(bool).sum())
+    if "note_bn" in df.columns:
+        leaked = sum(1 for t in df["note_bn"].astype(str) if has_unrestored_sentinel(t))
+        out["sentinel_leak_count"] = int(leaked)
+        out["sentinel_leak_rate"] = round(float(leaked) / n, 4)
     return out
 
 

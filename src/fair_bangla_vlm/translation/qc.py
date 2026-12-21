@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import asdict, dataclass
 from typing import Any, Callable, Sequence
 
@@ -20,11 +21,14 @@ _NUMBER_RE = re.compile(r"\b\d+(?:[./:-]\d+)?\b")
 
 # Negation cues (clinical safety: reversing glaucoma presence is a critical error)
 _EN_NEGATION_RE = re.compile(
-    r"\b(?:no|not|without|denies|denied|negative|ruled\s+out|non-glaucom\w*|absence\s+of|neither|none)\b",
+    r"\b(?:no|not|without|denies|denied|declined|negative|ruled\s+out|non-glaucom\w*|"
+    r"absence\s+of|neither|none|never|cannot|unremarkable|clear\s+of|\w+n['’]t)\b",
     re.IGNORECASE,
 )
 _BN_NEGATION_RE = re.compile(
-    r"(?:না(?:\b|\s|[।,.!?])|নেই|নাই|নয়|নহে|বিহীন|ছাড়া|নেতিবাচক|অনুপস্থিত|কোনো\s+প্রমাণ\s+নেই)"
+    r"(?:(?:^|[\s,.;:।(])(?:না|নেই|নাই|নয়|নহে|নন|নই|বিহীন|ছাড়া|ব্যতীত|নেতিবাচক|অনুপস্থিত)(?=$|[\s।,.!?;:)])|"
+    r"(?:হয়|যায়|করে|করেন|দেখে|দেখেন|দেখায়|পাওয়া|পায়|পারে|পারেন|ছিল|বলে|রয়ে|থাকে|থাকেন|আসে|দেওয়া|নেওয়া|মনে\s+হয়)নি(?=$|[\s।,.!?;:)])|"
+    r"বিহীন|ছাড়া|নেই|নাই|কোনো\s+প্রমাণ\s+নেই|কোনো\s+লক্ষণ\s+নেই)"
 )
 
 # Laterality cues (critical clinical safety: swapping right vs left eye)
@@ -37,6 +41,8 @@ _BN_LEFT_RE = re.compile(r"(?:বাম|\bOS\b)", re.IGNORECASE)
 _BN_BOTH_RE = re.compile(r"(?:উভয়|দুই\s*চোখ|দ্বিপাক্ষিক|\bOU\b)", re.IGNORECASE)
 
 _BN_TO_EN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+_EN_TO_BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+_SENTINEL_LEAK_RE = re.compile(r"(?:\[\s*[9৯][9৯]\d\d\s*\]|জেডএক্স|জিএক্স|ZX(?:PH|EYE|NUM)\d+XZ)", re.IGNORECASE)
 
 
 @dataclass
@@ -45,32 +51,55 @@ class ProtectedText:
     replacements: dict[str, str]
 
 
-def protect_clinical_spans(text: str) -> ProtectedText:
-    """Replace placeholders (PERSON/DATE_TIME/LOCATION), OD/OS/OU, and numbers with sentinel tokens before MT."""
+def _nfc(text: str) -> str:
+    return unicodedata.normalize("NFC", str(text))
+
+
+def protect_clinical_spans(text: str, protect_numbers: bool = True) -> ProtectedText:
+    """Replace placeholders (PERSON/DATE_TIME/LOCATION), OD/OS/OU, and optionally numbers with pure-digit sentinels.
+
+    Uses pure-digit bracket tokens (`[9900]`, `[9901]`, ...) with zero Latin letters so neural MT models
+    (BanglaT5, NLLB-200) never phonetically transliterate sentinel letters into Bengali script.
+    In full Stage 1 MT (`pipeline.py`), `protect_numbers=False` lets NMT copy clinical numbers natively
+    while still protecting PERSON/DATE_TIME/LOCATION and OD/OS/OU.
+    """
     mapping: dict[str, str] = {}
     counter = 0
 
-    def _sub(match: re.Match[str], tag: str) -> str:
+    def _sub(match: re.Match[str]) -> str:
         nonlocal counter
-        token = f"ZX{tag}{counter}XZ"
+        code = 9900 + counter
+        token = f"[{code}]"
         mapping[token] = match.group(0)
         counter += 1
         return token
 
-    protected = _PLACEHOLDER_RE.sub(lambda m: _sub(m, "PH"), str(text))
-    protected = _EYE_ABBREV_RE.sub(lambda m: _sub(m, "EYE"), protected)
-    protected = _NUMBER_RE.sub(lambda m: _sub(m, "NUM"), protected)
+    patterns = [_PLACEHOLDER_RE.pattern, _EYE_ABBREV_RE.pattern]
+    if protect_numbers:
+        patterns.append(_NUMBER_RE.pattern)
+    combined_re = re.compile("|".join(f"(?:{p})" for p in patterns))
+    protected = combined_re.sub(_sub, str(text))
     return ProtectedText(text=protected, replacements=mapping)
 
 
 def restore_clinical_spans(translated_text: str, replacements: dict[str, str]) -> str:
-    """Restore sentinel tokens back to original placeholders, abbreviations, and numeric values."""
-    restored = str(translated_text)
+    """Restore pure-digit sentinel tokens (whether ASCII `[9900]` or Bengali `[৯৯০০]`) back to original spans."""
+    restored = _nfc(translated_text)
     for token, original in replacements.items():
-        # Match tolerantly in case NMT alters case or inserts spaces around sentinel boundaries
-        pat = re.compile(re.escape(token), re.IGNORECASE)
+        digits = token.strip("[]")
+        bn_digits = digits.translate(_EN_TO_BN_DIGITS)
+        # Match [9900], [ 9900 ], [৯৯০০], (9900), or bare 9900/৯৯০০ if brackets were stripped by NMT
+        pat = re.compile(
+            rf"(?:[\[\(]\s*(?:{re.escape(digits)}|{re.escape(bn_digits)})\s*[\]\)]|"
+            rf"(?<!\d)(?:{re.escape(digits)}|{re.escape(bn_digits)})(?!\d))"
+        )
         restored = pat.sub(original, restored)
     return restored
+
+
+def has_unrestored_sentinel(text: str) -> bool:
+    """Return True if any sentinel token or transliterated sentinel artifact leaked into the output."""
+    return bool(_SENTINEL_LEAK_RE.search(_nfc(text)))
 
 
 def extract_ascii_numbers(text: str) -> set[str]:
@@ -87,11 +116,11 @@ def check_number_preservation(en_text: str, bn_text: str) -> bool:
 
 
 def has_en_negation(text: str) -> bool:
-    return bool(_EN_NEGATION_RE.search(str(text)))
+    return bool(_EN_NEGATION_RE.search(_nfc(text)))
 
 
 def has_bn_negation(text: str) -> bool:
-    return bool(_BN_NEGATION_RE.search(str(text)))
+    return bool(_BN_NEGATION_RE.search(_nfc(text)))
 
 
 def check_negation_mismatch(en_text: str, bn_text: str) -> dict[str, bool]:
@@ -105,7 +134,7 @@ def check_negation_mismatch(en_text: str, bn_text: str) -> dict[str, bool]:
 
 
 def extract_laterality(text: str, lang: str) -> set[str]:
-    s = str(text)
+    s = _nfc(text)
     sides: set[str] = set()
     if lang == "en":
         if _EN_RIGHT_RE.search(s):

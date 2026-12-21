@@ -46,3 +46,18 @@ def test_add_code_mixed_column_and_format_20_examples() -> None:
     assert "n=20" in md
     assert "## Example 20" in md
     assert "## Example 21" not in md
+
+
+def test_code_mixed_word_boundaries_and_inflections() -> None:
+    glossary = [
+        {"en": "retina", "bn": "রেটিনা", "keep_in_en_for_cm": True},
+        {"en": "glaucoma", "bn": "গ্লুকোমা", "keep_in_en_for_cm": True},
+    ]
+    bn = "রোগীর রেটিনাল ইস্কিমিয়া এবং রেটিনার সমস্যা ও গ্লকোমাকে নির্দেশ করে।"
+    cm = build_code_mixed_note(bn, glossary)
+    # Must NEVER slice 'রেটিনাল' into 'retinaল'
+    assert "রেটিনাল" in cm
+    assert "retinaল" not in cm
+    # Must preserve inflections cleanly with hyphen and match spelling variant 'গ্লকোমা'
+    assert "retina-র" in cm
+    assert "glaucoma-কে" in cm

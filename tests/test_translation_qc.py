@@ -87,3 +87,28 @@ def test_chrf_labse_and_combined_flag_rule() -> None:
     assert {"number_loss", "negation_mismatch", "laterality_mismatch", "low_chrf_pp", "low_labse_cosine"}.issubset(
         set(qc_bad.flag_reasons)
     )
+
+
+def test_pilot_regression_pure_digit_sentinels_and_bengali_negation() -> None:
+    from fair_bangla_vlm.translation.qc import has_bn_negation, has_unrestored_sentinel
+
+    # Pure-digit sentinels restore even when NMT converts ASCII digits to Bengali digits
+    prot = protect_clinical_spans("Ms. PERSON had IOP 14/13 OD on DATE_TIME.", protect_numbers=False)
+    assert "14/13" in prot.text  # numbers stay native when protect_numbers=False
+    assert "PERSON" not in prot.text
+    # Simulate NMT converting [9900] -> [৯৯০০]
+    bn_mt = prot.text.replace("[9900]", "[৯৯০০]").replace("[9901]", "(৯৯০১)").replace("[9902]", "৯৯০২")
+    restored = restore_clinical_spans(bn_mt, prot.replacements)
+    assert "PERSON" in restored and "OD" in restored and "DATE_TIME" in restored and "14/13" in restored
+    assert not has_unrestored_sentinel(restored)
+
+    # Bengali -নি verb negation matches; cataract ('ছানি') does NOT falsely trigger negation
+    assert has_bn_negation("গ্লুকোমা উল্লেখ করা হয়নি।") is True
+    assert has_bn_negation("ডান চোখে ছানি আছে।") is False
+
+    # English contractions ('doesn't') match Bengali negation cleanly
+    res = check_negation_mismatch(
+        "The patient doesn't seem to have glaucoma.",
+        "রোগীর গ্লুকোমা নেই বলে মনে হয়।",
+    )
+    assert res["en_negation"] is True and res["bn_negation"] is True and res["negation_mismatch"] is False

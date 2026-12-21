@@ -160,7 +160,7 @@ DOWNLOAD_DATASET = $DownloadFlag
 METADATA_ONLY = $MetadataOnlyFlag
 PARALLEL_DUAL_GPU = $ParallelFlag
 
-WORK_DIR = pathlib.Path("/kaggle/working/thesis")
+WORK_DIR = pathlib.Path("/tmp/thesis")
 DATA_DIR = pathlib.Path("/tmp/Harvard-FairVLMed")
 OUT_ZIP = pathlib.Path("/kaggle/working/thesis_outputs.zip")
 

@@ -13,10 +13,13 @@ import torch
 from tqdm import tqdm
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
-from fair_bangla_vlm.translation.code_mixed import build_code_mixed_note
+from fair_bangla_vlm.translation.code_mixed import _BN_ORTHO_VARIANTS, build_code_mixed_note
 from fair_bangla_vlm.translation.qc import (
+    check_laterality_mismatch,
+    check_negation_mismatch,
     compute_labse_cosine_batch,
     evaluate_translation_qc,
+    has_unrestored_sentinel,
     protect_clinical_spans,
     restore_clinical_spans,
 )
@@ -36,8 +39,16 @@ def extract_numbers(text: str) -> list[str]:
 
 
 def score_glossary_adherence(source_en: str, candidate_bn: str, glossary: list[dict[str, Any]]) -> float:
-    """Measure how faithfully a Bangla candidate preserves glossary terms and numeric measurements."""
+    """Measure how faithfully a Bangla candidate preserves glossary terms and numeric measurements.
+
+    Accepts standard Bengali orthographic variants and exact English clinical abbreviations/terms
+    (e.g., `IOP`, `OCT`, `HVF`, `glaucoma`) when preserved natively in clinical Bangla notes.
+    """
+    import unicodedata
+
     src_low = source_en.lower()
+    cand_nfc = unicodedata.normalize("NFC", str(candidate_bn))
+    cand_low = cand_nfc.lower()
     expected = 0
     matched = 0
 
@@ -46,16 +57,49 @@ def score_glossary_adherence(source_en: str, candidate_bn: str, glossary: list[d
         if any(re.search(rf"\b{re.escape(t.lower())}\b", src_low) for t in triggers):
             weight = 2 if entry.get("critical", False) else 1
             expected += weight
-            if entry["bn"] in candidate_bn:
+            bn_main = unicodedata.normalize("NFC", str(entry["bn"]))
+            bn_cands = [bn_main] + [
+                unicodedata.normalize("NFC", str(v)) for v in entry.get("bn_variants", [])
+            ] + _BN_ORTHO_VARIANTS.get(bn_main, [])
+            if any(v and v in cand_nfc for v in bn_cands) or any(
+                re.search(rf"\b{re.escape(t.lower())}\b", cand_low) for t in triggers if len(t) >= 2
+            ):
                 matched += weight
 
     # Penalize dropped numeric clinical measurements (critical error risk in Appendix B.2)
     src_nums = set(extract_numbers(source_en))
-    tgt_nums = set(extract_numbers(candidate_bn))
+    tgt_nums = set(extract_numbers(cand_nfc))
     num_score = (len(src_nums & tgt_nums) / len(src_nums)) if src_nums else 1.0
 
     term_score = (matched / expected) if expected > 0 else 1.0
     return 0.65 * term_score + 0.35 * num_score
+
+
+def _candidate_selection_score(
+    source_en: str,
+    candidate_bn: str,
+    glossary: list[dict[str, Any]],
+    placeholders: list[str],
+) -> tuple[float, float]:
+    """Return `(selection_score, glossary_score)` incorporating clinical safety penalties."""
+    g_score = score_glossary_adherence(source_en, candidate_bn, glossary)
+    sel = g_score
+    if has_unrestored_sentinel(candidate_bn):
+        sel -= 0.50
+    for ph in placeholders:
+        if ph not in candidate_bn:
+            sel -= 0.25
+    if check_negation_mismatch(source_en, candidate_bn)["negation_mismatch"]:
+        sel -= 0.20
+    if check_laterality_mismatch(source_en, candidate_bn)["laterality_mismatch"]:
+        sel -= 0.15
+    # Penalize spurious non-source ASCII tokens (e.g., BanglaT5 hallucinations like 'DrDeramus')
+    src_ascii = set(re.findall(r"[A-Za-z]{4,}", source_en.lower()))
+    bn_ascii = set(re.findall(r"[A-Za-z]{4,}", candidate_bn.lower()))
+    spurious_ascii = bn_ascii - src_ascii - {"person", "location", "date", "time"}
+    if spurious_ascii:
+        sel -= 0.25
+    return sel, g_score
 
 
 def token_f1_similarity(ref_en: str, back_en: str) -> float:
@@ -160,8 +204,9 @@ def run_translation_pipeline(
     effective_qc = dict(qc_cfg or {})
     effective_qc.setdefault("min_bt_f1", bt_threshold)
 
-    # Protect placeholders (PERSON/DATE_TIME/LOCATION), OD/OS/OU, and clinical numbers before MT
-    protected_objs = [protect_clinical_spans(t) for t in notes_en]
+    # Protect placeholders (PERSON/DATE_TIME/LOCATION) and OD/OS/OU with pure-digit tags;
+    # keep clinical numbers native so NMT preserves digits cleanly without sentinel transliteration.
+    protected_objs = [protect_clinical_spans(t, protect_numbers=False) for t in notes_en]
     protected_inputs = [p.text for p in protected_objs]
 
     # Step 1: Primary system (BanglaNMT)
@@ -181,21 +226,22 @@ def run_translation_pipeline(
     t2.release()
     bn_secondary = [restore_clinical_spans(t, p.replacements) for t, p in zip(bn_secondary_raw, protected_objs)]
 
-    # Step 3: Glossary-guided candidate selection
+    # Step 3: Clinical-safety + glossary-guided candidate selection (ties favor NLLB-200 secondary)
     selected_bn: list[str] = []
     selected_source: list[str] = []
     glossary_scores: list[float] = []
-    for en, c1, c2 in zip(notes_en, bn_primary, bn_secondary):
-        s1 = score_glossary_adherence(en, c1, glossary)
-        s2 = score_glossary_adherence(en, c2, glossary)
-        if s1 >= s2:
-            selected_bn.append(c1)
-            selected_source.append("primary")
-            glossary_scores.append(round(s1, 4))
-        else:
+    for en, p_obj, c1, c2 in zip(notes_en, protected_objs, bn_primary, bn_secondary):
+        phs = [v for v in p_obj.replacements.values() if v in ("PERSON", "DATE_TIME", "LOCATION")]
+        sel1, g1 = _candidate_selection_score(en, c1, glossary, phs)
+        sel2, g2 = _candidate_selection_score(en, c2, glossary, phs)
+        if sel2 >= sel1:
             selected_bn.append(c2)
             selected_source.append("secondary")
-            glossary_scores.append(round(s2, 4))
+            glossary_scores.append(round(g2, 4))
+        else:
+            selected_bn.append(c1)
+            selected_source.append("primary")
+            glossary_scores.append(round(g1, 4))
 
     # Step 4: Back-translation screening (BN -> EN)
     bt = Seq2SeqTranslator(back_model, device=device)
