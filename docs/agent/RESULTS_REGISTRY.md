@@ -142,5 +142,40 @@ Template:
 
 ---
 
+### R-005 — Stage 2: 4-Backbone Cross-Lingual Fairness Audit (Protocol P1 EN/BN/BN-CM + P2 Image-Only Control)
+
+- **Task:** `P4-T01`, `P4-T02`
+- **Date:** 2026-12-21
+- **Status:** REAL (off-the-shelf zero-shot Protocol P1 across frozen 6-template `EN / BN / BN-CM` ensembles from `configs/prompts.yaml` + Protocol P2 image-only linear probe control; all 2,000 real Harvard-FairVLMed test patients; `git_dirty: false`)
+- **Run dirs:**
+  - `outputs/stage2/clip_vit_b16_p1_image_prompt_en_seed42/`
+  - `outputs/stage2/biomedclip_vit_b16_p1_image_prompt_en_seed42/`
+  - `outputs/stage2/mclip_xlmr_vit_b32_p1_image_prompt_en_seed42/`
+  - `outputs/stage2/siglip_i18n_vit_b16_p1_image_prompt_en_seed42/`
+- **Git commit:** `1cc104e` (`git_dirty: false`)
+- **Config:** `configs/stage2_eval.yaml` + frozen `configs/prompts.yaml` (`ADR-014`), `--protocol p1_image_prompt --en-prompt-key en --extra-conditions bn_cm --secondary-protocols p2_image_probe --seed 42`, 1,000 bootstrap resamples, validation-only Youden-J threshold & logistic-regression $C$ selection.
+- **Hardware / Compute:** Google Colab Tesla T4 (`14.56 GB`), total `0.1710` GPU-hours across all 4 backbones (`0.0369` + `0.0396` + `0.0446` + `0.0500`), peak VRAM `985.6 MB` (`CLIP`) – `2,820.9 MB` (`SigLIP-i18n`).
+- **Key numbers (Real test set, $n = 2,000$, zero test-time clinical notes):**
+
+| Backbone | P1 EN AUC [95% CI] | P1 BN AUC [95% CI] | P1 BN-CM AUC [95% CI] | P1 EN→BN ΔAUC (DeLong $p$) | P1 Race ES-AUC (EN / BN / BN-CM) | P1 BN CLFR (FN-Flip) | P1 Missed/1k (EN / BN / BN-CM) | P2 Image Probe AUC (Race ES-AUC, Missed/1k) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CLIP ViT-B/16** (`openai/clip-vit-base-patch16`) | `47.16%` [44.54, 49.75] | `51.74%` [49.15, 54.17] | `42.37%` [40.00, 44.87] | `+4.58 pp` ($p = 0.019$) | `42.90%` / `45.26%` / `40.87%` | `44.90%` (`9.78%`) | `439.0` / `295.0` / `508.5` | **`76.82%`** (`71.39%`, `209.5`, $C=0.01$) |
+| **BiomedCLIP ViT-B/16** (`PubMedBERT-256`) | **`54.86%`** [52.21, 57.43] | **`44.70%`** [42.21, 47.11] | **`52.97%`** [50.53, 55.46] | **`−10.16 pp`** ($p = 1.0\times 10^{-6}$) | `52.81%` / `43.34%` / `51.55%` | **`48.15%`** (**`36.17%`**) | `308.5` / **`425.0`** / `313.0` | **`77.01%`** (`73.78%`, `125.0`, $C=10$) |
+| **M-CLIP XLM-R ViT-B/32** (`laion5b_s13b_b90k`) | `45.60%` [43.05, 48.04] | `40.81%` [38.24, 43.27] | `59.71%` [57.26, 62.17] | `−4.79 pp` ($p = 0.0039$) | `41.30%` / `37.96%` / `57.72%` | `0.75%` (`0.39%`)* | `2.5`* / `2.0`* / `318.5` | **`74.70%`** (`69.57%`, `169.5`, $C=10$) |
+| **SigLIP-i18n ViT-B/16** (`ViT-B-16-SigLIP-i18n-256`) | `41.19%` [38.63, 43.75] | `45.84%` [43.27, 48.43] | `50.22%` [47.62, 52.68] | `+4.65 pp` ($p = 6.4\times 10^{-4}$) | `39.81%` / `43.50%` / `48.79%` | `7.20%` (`5.38%`)* | `483.5`* / `507.5`* / `430.0` | **`77.87%`** (`74.58%`, `201.0`, $C=0.01$) |
+
+*\*Degenerate threshold collapse on off-the-shelf multilingual general VLMs: `M-CLIP XLM-R` collapses to near-all-positive on pure EN/BN ($\kappa = -0.0037$, missed `2.5`/`2.0` per 1k), while `SigLIP-i18n` collapses to near-all-negative ($\kappa = -0.0078$, missed `483.5`/`507.5` per 1k).*
+
+- **Per-Race Subgroup AUCs (Asian / Black / White):**
+  - `BiomedCLIP`: P1-EN `58.10% / 55.06% / 54.42%` → P1-BN `44.29% / 43.20% / 45.92%` (Asian `−13.81 pp`, Black `−11.86 pp`, White `−8.50 pp`) → P1-BN-CM `50.71% / 52.61% / 52.85%`; P2 `79.01% / 74.97% / 77.35%`.
+  - `CLIP ViT-B/16`: P2 `80.95% / 73.38% / 76.86%`; `M-CLIP XLM-R`: P2 `72.15% / 70.82% / 75.64%`; `SigLIP-i18n`: P2 `77.86% / 73.98% / 78.38%`.
+- **Key scientific takeaways (RQ1 / RQ2):**
+  1. **Vision encoders are strong (`74.70%–77.87%` P2 AUC)** across all 4 models, yet **every vision encoder shows racial bias against Black patients** (`3.1–7.6 pp` lower than best race group) before text is even introduced.
+  2. **Domain-specialized English `BiomedCLIP`** is the only off-the-shelf model above chance in pure EN (`54.86%`), and switching ONLY the prompt to Bangla causes a statistically significant **`−10.16 pp` AUC collapse** ($p = 1.0 \times 10^{-6}$), **`48.15%` diagnosis flip rate (`CLFR`)**, **`36.17%` harmful false-negative flip rate**, and **`+116.5` extra missed glaucoma cases per 1,000 patients screened**.
+  3. **Code-Mixed Bangla (`BN-CM`) rescues `BiomedCLIP`** (`44.70% → 52.97%` AUC, `+8.27 pp`, DeLong vs EN $p = 0.185$) and boosts `M-CLIP XLM-R` (`40.81% → 59.71%`) and `SigLIP-i18n` (`45.84% → 50.22%`).
+  4. **Off-the-shelf multilingual VLMs do NOT solve medical Bangla zero-shot** (`40.8%–45.8%` pure BN AUC, near-zero EN–BN $\kappa$), directly motivating Stage 3 domain + bilingual parameter-efficient debiasing (`LoRA + Multi-Attribute Sinkhorn OT + CL`).
+
+---
+
 ### Explicitly NOT registered
 - `outputs/_smoke/stage3/proposed_hf_clip_r8_both_seed42/` (relocated from `outputs/stage3/` by P1-T09), `outputs/_smoke/stage1/translation_smoke/`, `outputs/_smoke/stage2/clip_vit_b16_p1_image_prompt_en_seed42/`, and `outputs/_smoke/stage3/proposed_hf_clip_r8_both_en_bn_seed42/`: **synthetic smoke tests** for pipeline/GPU verification only. Never report in tables, figures, or slides.

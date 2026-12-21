@@ -30,6 +30,7 @@ param(
     [string]$Username = "",
     [string]$Accelerator = "NvidiaTeslaT4",
     [string[]]$Commands = @(),
+    [string[]]$KernelSources = @(),
     [switch]$SkipDownloadDataset,
     [switch]$MetadataOnly,
     [switch]$ParallelDualGpu,
@@ -139,6 +140,7 @@ $BundleB64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($BundlePat
 Remove-Item $BundlePath -Force
 
 $CmdsJson = ConvertTo-Json -InputObject @($Commands) -Compress
+$KernelSourcesArr = @($KernelSources | Where-Object { $_ -and $_.Trim() -ne "" })
 $DownloadFlag = if ($SkipDownloadDataset) { "False" } else { "True" }
 $MetadataOnlyFlag = if ($MetadataOnly) { "True" } else { "False" }
 $ParallelFlag = if ($ParallelDualGpu) { "True" } else { "False" }
@@ -214,6 +216,19 @@ def main():
             dl_cmd.append("--metadata-only")
         run_stream(dl_cmd, cwd=str(WORK_DIR))
 
+    # Automatically mount any paired Stage 1 manifest attached via private Kaggle kernel_sources
+    k_input = pathlib.Path("/kaggle/input")
+    if k_input.exists():
+        for z_in in sorted(k_input.rglob("thesis_outputs.zip")):
+            with zipfile.ZipFile(z_in, "r") as zf_in:
+                for member in zf_in.namelist():
+                    if member.endswith("fairvlmed_paired_en_bn.csv"):
+                        target_m = WORK_DIR / "data" / "processed" / "fairvlmed_paired_en_bn.csv"
+                        target_m.parent.mkdir(parents=True, exist_ok=True)
+                        target_m.write_bytes(zf_in.read(member))
+                        print(f"[KaggleRunner] Mounted paired manifest from {z_in}:{member} -> {target_m}", flush=True)
+                        break
+
     if PARALLEL_DUAL_GPU and torch.cuda.device_count() >= 2 and len(COMMANDS) >= 2:
         import time as _time
         print(f"[KaggleRunner] Launching {len(COMMANDS)} commands across 2 GPUs in waves of 2...", flush=True)
@@ -274,7 +289,7 @@ $Metadata = [ordered]@{
     enable_internet = "true"
     dataset_sources = @()
     competition_sources = @()
-    kernel_sources = @()
+    kernel_sources = $KernelSourcesArr
     model_sources = @()
 } | ConvertTo-Json -Depth 4
 

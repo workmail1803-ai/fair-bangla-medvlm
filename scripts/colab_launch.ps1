@@ -18,6 +18,7 @@ param(
     [ValidateSet("setup", "stage1", "stage2", "stage3")]
     [string]$Stage = "stage3",
     [string]$ExtraArgs = "--smoke-test",
+    [string]$ManifestPath = "",
     [switch]$SkipProvision,
     [switch]$SkipInstall,
     [switch]$DownloadDataset,
@@ -108,6 +109,14 @@ if rc != 0:
 "@
     $dlPy | colab exec --timeout 1800 -s $Session
     if ($LASTEXITCODE -ne 0) { throw "Remote dataset download failed." }
+}
+
+if ($ManifestPath) {
+    if (-not (Test-Path $ManifestPath)) { throw "ManifestPath not found: $ManifestPath" }
+    Write-Host "[4.6/5] Uploading paired manifest $ManifestPath -> /content/thesis/data/processed/fairvlmed_paired_en_bn.csv..." -ForegroundColor Cyan
+    "import pathlib; pathlib.Path('/content/thesis/data/processed').mkdir(parents=True, exist_ok=True)" | colab exec --timeout 120 -s $Session
+    colab upload -s $Session $ManifestPath /content/thesis/data/processed/fairvlmed_paired_en_bn.csv
+    if ($LASTEXITCODE -ne 0) { throw "Failed to upload paired manifest." }
 }
 
 if ($Stage -ne "setup") {

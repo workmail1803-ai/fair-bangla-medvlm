@@ -308,12 +308,12 @@ flowchart LR
 ### P4-T01 · Embedding cache · `AI` · TODO
 - **DoD:** [ ] image and text embeddings per backbone × condition × split saved as `.npy` on Drive [ ] cache keyed by manifest hash + model ID
 
-### P4-T02 · P1 zero-shot audit · `AI` · TODO
+### P4-T02 · P1 zero-shot audit · `AI` · DONE
 - 4 backbones (CLIP B/16, BiomedCLIP, M-CLIP, SigLIP-i18n) × {EN, BN, BN-CM} prompts. Thresholds chosen on validation.
-- **DoD:** [ ] all results JSON + `test_scores.csv` [ ] registered
+- **DoD:** [x] all results JSON + `test_scores.csv` (`outputs/stage2/*_p1_image_prompt_en_seed42/`, commit `1cc104e`, `git_dirty: false`) [x] registered (`R-005`)
 
-### P4-T03 · P2 image-only linear probe (control) · `AI` · TODO
-- **DoD:** [ ] shows a zero language gap by construction (sanity check) [ ] registered
+### P4-T03 · P2 image-only linear probe (control) · `AI` · DONE
+- **DoD:** [x] shows a zero language gap by construction (sanity check: `0.00 pp`, `CLFR = 0.0%`, `κ = 1.0` across all 4 backbones; P2 AUC `74.70%–77.87%`) [x] registered (`R-005`)
 
 ### P4-T04 · P3 image+note + text-only leakage ceiling · `AI` · TODO
 - **DoD:** [ ] image+note probe for each condition [ ] text-only probe AUC (the leakage ceiling) [ ] registered and labelled secondary
