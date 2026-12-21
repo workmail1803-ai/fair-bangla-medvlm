@@ -134,6 +134,12 @@ def configure_trainable_model(
     for p in wrapper.model.parameters():
         p.requires_grad = False
 
+    # Prevent reentrant grad-checkpointing from dropping LoRA gradients on OpenCLIP blocks
+    if getattr(wrapper, "backend", "") == "open_clip" and hasattr(wrapper.model, "set_grad_checkpointing"):
+        wrapper.model.set_grad_checkpointing(False)
+    elif hasattr(wrapper.model, "enable_input_require_grads"):
+        wrapper.model.enable_input_require_grads()
+
     targets = _discover_target_modules(
         wrapper,
         placement=placement,

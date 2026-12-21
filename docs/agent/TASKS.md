@@ -276,11 +276,11 @@ flowchart LR
 ### P3-T02 · 500-note pilot · `AI+HR` · REVIEW
 - **DoD:** [x] stratified 500 (label × race) translated on Kaggle T4 (`outputs/stage1/pilot_500_v2/`, `0.1059 GPU-hrs`, `git_dirty: false`, `R-004`, authorized by `ADR-016`) [x] QC stats (`0%` sentinel leaks, `100%` number preservation, `5.2%` negation mismatch, `4.4%` laterality mismatch, LaBSE `0.871`, chrF++ `58.5`, CLIP `6.86×` Tokenization Tax) [ ] 30 notes inspected by a human, with issues logged [ ] go/no-go decision recorded
 
-### P3-T03 · Full translation → manifest v1 · `AI` · DOING
-- **DoD:** [ ] `data/processed/fairvlmed_paired_en_bn.csv` with `note_en, note_bn, note_bn_cm, note_bt_en` + QC columns, 10,000 rows, no empty BN [ ] GPU-hours logged
+### P3-T03 · Full translation → manifest v1 · `AI` · DONE
+- **DoD:** [x] `data/processed/fairvlmed_paired_en_bn.csv` with `note_en, note_bn, note_bn_cm, note_bt_en` + QC columns, 10,000 rows, no empty BN (`SHA-256: 2448d0f9...`, commit `600956d`, `ADR-017`) [x] GPU-hours logged (`1.5680` Kaggle `T4 × 2` GPU-hrs, `47.8 min` wall-time, registered as `R-006`)
 
-### P3-T04 · Automatic QC report · `AI` · TODO
-- **DoD:** [ ] `docs/reports/stage1_qc.md`: score distributions, flag rates, **negation mismatch rate**, number and laterality preservation, primary vs secondary selection share, examples
+### P3-T04 · Automatic QC report · `AI` · DONE
+- **DoD:** [x] `docs/reports/stage1_qc.md`: score distributions, flag rates, **negation mismatch rate** (`4.50%`), number (`99.61%`) and laterality (`5.10%` mismatch) preservation, primary vs secondary selection share (`35.13%` BanglaT5 / `64.87%` NLLB), aggregate tables & pointers to private git-ignored examples (`R-006`)
 
 ### P3-T05 · Fix flagged notes → manifest v2 · `AI+HR` · TODO
 - **DoD:** [ ] flagged notes re-translated (other system / NLLB-1.3B / LLM) or hand-fixed, with an audit column `fix_method` [ ] **SHA-256 of manifest v2 recorded in ADR + RESULTS_REGISTRY** [ ] manifest v2 copied to Google Drive (private)
@@ -331,7 +331,7 @@ flowchart LR
 
 ## Phase 5: Stage 3 parameter-efficient debiasing
 
-### P5-T01 · Calibration run · `AI` · TODO
+### P5-T01 · Calibration run · `AI` · DOING
 - **DoD:** [ ] one full `proposed` run on a T4 (P1 protocol, stratified sampler) [ ] min/epoch, peak VRAM, GPU-hours recorded [ ] compute budget in master plan §6 updated
 
 ### P5-T02 · λ grid (validation only) · `AI` · TODO

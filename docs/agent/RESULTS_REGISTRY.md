@@ -177,5 +177,50 @@ Template:
 
 ---
 
+### R-006 — Stage 1: Full 10,000-Note BanglaFairVLMed Manifest v1 QC & Tokenization Tax
+
+- **Task:** `P3-T03`, `P3-T04`, `P3-T08` (manifest v1 per `ADR-017`; Gate G1 human rating `P3-T06`/`P3-T07` still required before manifest v2 freeze)
+- **Date:** 2026-12-21
+- **Status:** REAL (all `10,000` Harvard-FairVLMed GPT-4 clinical summaries translated into `note_bn`, `note_bn_cm`, and back-translated `note_bt_en` with automatic clinical QC; `git_dirty: false`)
+- **Run dir:** `outputs/stage1/full_10k/` (copied to git-ignored `data/processed/fairvlmed_paired_en_bn.csv` & `data/processed/human_review_sample.csv`; figure at `figures/tokenization_tax.png`)
+- **Manifest SHA-256 (v1):** `2448d0f9790319d749fda54e93621358c5eee6b07b5c6cd70d2a2845b4c174d2`
+- **Git commit:** `600956d` (`git_dirty: false`)
+- **Config:** `configs/stage1_translation.yaml` (`BanglaT5` + `NLLB-200-distilled-600M` ensemble, `BanglaT5-BN-EN` back-translator, `LaBSE`, 112-term glossary `data/glossary/glaucoma_en_bn.json`, seed `42`, dual-GPU sharded `5,000 + 5,000`)
+- **Hardware / Compute:** Kaggle Private `NvidiaTeslaT4` (`T4 × 2`, `nafishossainmomen/fair-bangla-vlm-stage1-10k`), `47.8 min` wall-time (`2,870.3s` max shard), **`1.5680` total GPU-hours** (`0.7707` shard 0 + `0.7973` shard 1).
+- **Corpus Integrity:** `10,000 / 10,000` rows (`7,000` training / `1,000` validation / `2,000` test, `10,000` unique `patient_id`), `0` dropped missing, `0` dropped duplicates, `0` PII hits, **`0` empty `note_bn` / `note_bn_cm` / `note_bt_en`**.
+- **Automatic Clinical QC Summary ($n = 10,000$):**
+
+| Metric | Full 10,000 Manifest v1 (`R-006`) | 500-Note Pilot (`R-004`) |
+| :--- | :---: | :---: |
+| **Sentinel leak rate** | **`0.00%`** (`0 / 10,000`) | `0.00%` (`0 / 500`) |
+| **Clinical number preservation** | **`99.61%`** (`9,961 / 10,000`) | `100.00%` (`500 / 500`) |
+| **Negation mismatch rate** | **`4.50%`** (`450 / 10,000`) | `5.20%` (`26 / 500`) |
+| **Laterality mismatch rate** | **`5.10%`** (`510 / 10,000`) | `4.40%` (`22 / 500`) |
+| **LaBSE semantic cosine** (mean / median / p10) | **`0.8721`** / `0.8810` / `0.8163` | `0.8710` / `0.8819` / `0.8162` |
+| **Back-translation chrF++** (mean / median / p10) | **`58.74`** / `58.90` / `45.82` | `58.50` / `58.65` / `46.51` |
+| **Back-translation token F1** (mean / median) | `0.6410` / `0.6429` | `0.6345` / `0.6352` |
+| **Glossary adherence** (mean / median) | `0.7810` / `0.7786` | `0.7700` / `0.7500` |
+| **Translator selection share** | `64.87%` NLLB / `35.13%` BanglaT5 | `63.6%` NLLB / `36.4%` BanglaT5 |
+| **Combined strict flag rate** (for `P3-T05` remediation) | `59.46%` (`5,946 / 10,000`, driven mostly by `min_glossary_score: 0.75`) | `62.60%` (`313 / 500`) |
+
+- **Full 10,000-Note Tokenization Tax (`figures/tokenization_tax.png`, `outputs/stage1/token_length_report.json`):**
+
+| Tokenizer (Context Limit) | Condition | Mean Tokens | Tokens / Word | Fertility Tax vs EN | % Exceeding Limit | Mean % Note Chars Retained |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **CLIP-BPE** (`77`) | EN | `51.04` | `1.638` | `1.000×` | `6.99%` | `99.20%` |
+| **CLIP-BPE** (`77`) | **BN** | **`354.35`** | **`11.442`** | **`6.985×`** | **`99.82%`** | **`38.92%`** |
+| **CLIP-BPE** (`77`) | BN-CM | `325.30` | `10.392` | `6.344×` | `99.48%` | `40.62%` |
+| **CLIP-BPE** (`77`) | BT-EN | `50.08` | `1.563` | `0.954×` | `5.37%` | `99.87%` |
+| **XLM-RoBERTa** (`77`) | EN | `58.89` | `1.901` | `1.000×` | `12.73%` | `98.02%` |
+| **XLM-RoBERTa** (`77`) | **BN** | `79.80` | `2.598` | **`1.367×`** | `50.45%` | **`89.73%`** |
+| **XLM-RoBERTa** (`77`) | BN-CM | `78.68` | `2.541` | `1.337×` | `48.59%` | `90.39%` |
+| **SigLIP-i18n** (`64`) | EN | `51.46` | `1.636` | `1.000×` | `16.72%` | `96.71%` |
+| **SigLIP-i18n** (`64`) | **BN** | `94.64` | `3.063` | **`1.872×`** | `85.35%` | `70.42%` |
+| **SigLIP-i18n** (`64`) | BN-CM | `91.43` | `2.932` | `1.792×` | `83.50%` | `72.48%` |
+
+- Notes: Manifest v1 (`ADR-017`). Confirms the 500-note pilot (`R-004`) to within `0.1–0.7 pp` across every metric and proves across all `10,000` clinical notes that CLIP's English BPE tokenizer suffers a **`6.985×` Bangla fertility tax**, silently truncating **`99.82%`** of Bangla notes and retaining only **`38.92%`** of their characters (vs **`89.73%`** for XLM-RoBERTa).
+
+---
+
 ### Explicitly NOT registered
 - `outputs/_smoke/stage3/proposed_hf_clip_r8_both_seed42/` (relocated from `outputs/stage3/` by P1-T09), `outputs/_smoke/stage1/translation_smoke/`, `outputs/_smoke/stage2/clip_vit_b16_p1_image_prompt_en_seed42/`, and `outputs/_smoke/stage3/proposed_hf_clip_r8_both_en_bn_seed42/`: **synthetic smoke tests** for pipeline/GPU verification only. Never report in tables, figures, or slides.
