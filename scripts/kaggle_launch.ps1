@@ -47,7 +47,7 @@ if (-not (Test-Path $KaggleExe)) {
 }
 
 if (-not $Username) {
-    $Username = (& $VenvPython -c "from kaggle.api.kaggle_api_extended import KaggleApi; a = KaggleApi(); a.authenticate(); print(a.config_values.get('username', ''))").Trim()
+    $Username = (& $VenvPython -c "import io, contextlib; buf=io.StringIO(); from kaggle.api.kaggle_api_extended import KaggleApi; a=KaggleApi(); ctx=contextlib.redirect_stdout(buf); ctx.__enter__(); a.authenticate(); ctx.__exit__(None,None,None); print(a.config_values.get('username', ''))" 2>$null | Select-Object -Last 1).Trim()
     if (-not $Username) {
         throw "Could not determine Kaggle username from C:\Users\$env:USERNAME\.kaggle\access_token or kaggle.json. Pass -Username explicitly."
     }
