@@ -82,12 +82,12 @@ flowchart LR
 | P4-T01 | Embedding cache for all backbones × conditions | AI | G0, G1, P1-T13 | W6 | TODO |
 | P4-T02 | P1 zero-shot audit (all backbones × conditions) | AI | P4-T01 | W6 | DONE |
 | P4-T03 | P2 image-only linear probe (control) | AI | P4-T01 | W6 | DONE |
-| P4-T04 | P3 image+note probe + text-only leakage ceiling | AI | P4-T01 | W6 | TODO |
-| P4-T05 | P4 translate-test evaluation | AI | P4-T01 | W6 | TODO |
+| P4-T04 | P3 image+note probe + text-only leakage ceiling | AI | P4-T01 | W6 | DOING |
+| P4-T05 | P4 translate-test evaluation | AI | P4-T01 | W6 | DOING |
 | P4-T06 | Stage 2 statistics: DeLong, McNemar, diff-in-diff, CLFR by subgroup | AI | P4-T02..T05 | W7 | TODO |
 | P4-T07 | Stage 2 report + figures → **G2** | AI+HR | P4-T06 | W7 | TODO |
 | P5-T01 | Calibration run (time / VRAM) + update the compute budget | AI | G-P1, G1 | W8 | DONE |
-| P5-T02 | λ grid search (validation only) | AI | P5-T01 | W8 | TODO |
+| P5-T02 | λ grid search (validation only) | AI | P5-T01 | W8 | DOING |
 | P5-T03 | Freeze final configs + selection ADR | AI+HR | P5-T02 | W8 | TODO |
 | P5-T04 | Core runs: CLIP B/16, 7 methods × 3 seeds | AI | P5-T03, G2 | W9–10 | TODO |
 | P5-T05 | Core runs: M-CLIP XLM-R, 7 methods × 3 seeds | AI | P5-T03, G2 | W10–11 | TODO |
@@ -315,10 +315,10 @@ flowchart LR
 ### P4-T03 · P2 image-only linear probe (control) · `AI` · DONE
 - **DoD:** [x] shows a zero language gap by construction (sanity check: `0.00 pp`, `CLFR = 0.0%`, `κ = 1.0` across all 4 backbones; P2 AUC `74.70%–77.87%`) [x] registered (`R-005`)
 
-### P4-T04 · P3 image+note + text-only leakage ceiling · `AI` · TODO
+### P4-T04 · P3 image+note + text-only leakage ceiling · `AI` · DOING
 - **DoD:** [ ] image+note probe for each condition [ ] text-only probe AUC (the leakage ceiling) [ ] registered and labelled secondary
 
-### P4-T05 · P4 translate-test · `AI` · TODO
+### P4-T05 · P4 translate-test · `AI` · DOING
 - **DoD:** [ ] BT-EN through English backbones [ ] registered
 
 ### P4-T06 · Stage 2 statistics · `AI` · TODO
@@ -334,7 +334,7 @@ flowchart LR
 ### P5-T01 · Calibration run · `AI` · DONE
 - **DoD:** [x] full `proposed` + `plain_lora` runs on Kaggle `T4 × 2` for both `CLIP ViT-B/16` (`0.65%` LoRA) and `M-CLIP XLM-R` (`0.36%` LoRA) under P1 + stratified sampler (`R-007`, commit `de062e8`) [x] min/epoch (`4.93` CLIP / `8.00` M-CLIP), peak VRAM (`1.22 GB` CLIP / `13.9 GB` M-CLIP), GPU-hours (`0.82` / `1.33` per run) recorded in `R-007` [x] compute budget calibration logged (`R-007` / `SESSION_LOG.md` S-006; total 42 core runs ≈ `~45 T4 GPU-hrs`, comfortably inside our `55–65` budget + Kaggle `24 hrs/wk` remaining!)
 
-### P5-T02 · λ grid (validation only) · `AI` · TODO
+### P5-T02 · λ grid (validation only) · `AI` · DOING
 - λ_OT × λ_CL ∈ {0.01, 0.1, 1.0}², CLIP B/16, seed 42. **The test split must not be evaluated** (add a `--no-test` flag if needed).
 - **DoD:** [ ] 9 runs [ ] validation table [ ] chosen by the pre-registered rule (ADR-003: max mean val ES-AUC with val AUC ≥ plain_lora − 1.0)
 

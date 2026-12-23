@@ -139,3 +139,12 @@ Template:
 - Decision: Run `P3-T03` across all 10,000 Harvard-FairVLMed summaries sharded 5,000 + 5,000 across Kaggle `T4 × 2` (`nafishossainmomen/fair-bangla-vlm-stage1-10k`, strictly Private) using the verified `ea3a73a` pipeline and 112-term glossary to produce **manifest v1**. Retain `P3-T05` (flagged-note fixes + medical glossary refinements → **manifest v2**) and `P3-T06`/`P3-T07` (200-note dual-rater human review, κ ≥ 0.60, critical errors < 5%) as mandatory requirements before marking Gate **G1 = PASSED** or freezing `results-v1` (Gate `G3`).
 - Consequences: Produces the full 10,000-note paired `EN / BN / BN-CM / BT-EN` manifest v1 immediately while maintaining full transparency and reserving Gate `G1` for completed human review. All derived notes remain strictly private (CC BY-NC-ND 4.0 / `ADR-011`).
 - Alternatives considered: holding all compute idle until external raters finish (rejected per user/supervisor timeline; manifest v1 accelerates QC, Tokenization Tax, and pilot Stage 3 calibration).
+
+---
+
+### ADR-018 · Authorize Manifest v1 Progression Through Stage 2 (P3/P4 → Gate G2) and Stage 3 Validation-Only Grid (`P5-T02`) · 2026-12-24
+- Status: ACCEPTED
+- Context: On 2026-12-24, the team confirmed proceeding with manifest v1 (`R-006`, `SHA-256: 2448d0f9...`) after programmatic audit confirmed `10,000 / 10,000` non-empty pairs, `0.00%` sentinel leaks, `99.61%` clinical number preservation, `93.40%` of notes with `LaBSE >= 0.80` (only `2.00% < 0.75`), `91.32%` with `chrF++ >= 45`, `4.50%` automatic negation flags, and `112` curated ophthalmology glossary terms.
+- Decision: Proceed immediately with **Stage 2 secondary protocols (`P4-T04` P3 + text-only leakage ceiling, `P4-T05` P4 translate-test, `P4-T06`–`P4-T07` → Gate `G2`)** and **Stage 3 validation-only hyperparameter grid search (`P5-T02`, 9 `λ_OT × λ_CL` runs with `--no-test`)** on manifest v1 across Kaggle `T4 × 2` + Colab `T4`. Formal 2-rater human evaluation (`P3-T06`/`P3-T07`, `κ >= 0.60`) and clinical-flag remediation (`P3-T05`) remain explicitly tracked for Gate `G1` / manifest v2 prior to final thesis freeze (`G3`).
+- Consequences: Unblocks full multi-GPU experimental velocity (Stage 2 Gate `G2` + Stage 3 λ selection) without fabricating or bypassing Gate `G1` human metrics; every manifest-v1 result remains clearly tagged in `RESULTS_REGISTRY.md`.
+- Alternatives considered: pausing all GPU compute indefinitely while awaiting external medical raters (rejected by user).

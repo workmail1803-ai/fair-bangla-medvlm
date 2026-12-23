@@ -50,10 +50,12 @@ def extract_paired_embeddings(
     device: torch.device,
     amp_dtype: torch.dtype | None = None,
     include_text: bool = True,
+    extra_text_cols: tuple[str, ...] = (),
 ) -> dict[str, Any]:
-    """Extract frozen image embeddings (and optionally paired EN/BN note embeddings) with metadata."""
+    """Extract frozen image embeddings (and optionally paired EN/BN/BN-CM/BT-EN note embeddings) with metadata."""
     model.eval()
     img_list, en_list, bn_list = [], [], []
+    extra_lists: dict[str, list[np.ndarray]] = {c: [] for c in extra_text_cols}
     patient_ids: list[str] = []
     labels: list[int] = []
     attrs: dict[str, list[str]] = {"race": [], "gender": [], "ethnicity": [], "language": []}
@@ -66,6 +68,10 @@ def extract_paired_embeddings(
             else:
                 img_e = model.encode_image(pixels, normalize=True)
                 en_e, bn_e = None, None
+            for col in extra_text_cols:
+                if col in batch:
+                    ex_e = model.encode_text(batch[col], device=device, normalize=True)
+                    extra_lists[col].append(ex_e.float().cpu().numpy())
         img_list.append(img_e.float().cpu().numpy())
         if en_e is not None and bn_e is not None:
             en_list.append(en_e.float().cpu().numpy())
@@ -84,6 +90,10 @@ def extract_paired_embeddings(
     if en_list and bn_list:
         out["txt_en_emb"] = np.concatenate(en_list, axis=0)
         out["txt_bn_emb"] = np.concatenate(bn_list, axis=0)
+    col_to_key = {"note_bn_cm": "txt_bn_cm_emb", "note_bt_en": "txt_bt_en_emb"}
+    for col, chunks in extra_lists.items():
+        if chunks:
+            out[col_to_key.get(col, f"txt_{col}_emb")] = np.concatenate(chunks, axis=0)
     return out
 
 
@@ -248,8 +258,42 @@ def evaluate_linear_probe(
         x_va_bn = np.concatenate([val_pack["img_emb"], val_pack["txt_bn_emb"]], axis=-1)
         x_te_en = np.concatenate([test_pack["img_emb"], test_pack["txt_en_emb"]], axis=-1)
         x_te_bn = np.concatenate([test_pack["img_emb"], test_pack["txt_bn_emb"]], axis=-1)
+    elif mode == "image_note_bn_cm":
+        protocol = PROTOCOL_P3
+        notes_used = True
+        x_tr = np.concatenate([train_pack["img_emb"], train_pack["txt_en_emb"]], axis=-1)
+        x_va_en = np.concatenate([val_pack["img_emb"], val_pack["txt_en_emb"]], axis=-1)
+        x_va_bn = np.concatenate([val_pack["img_emb"], val_pack["txt_bn_cm_emb"]], axis=-1)
+        x_te_en = np.concatenate([test_pack["img_emb"], test_pack["txt_en_emb"]], axis=-1)
+        x_te_bn = np.concatenate([test_pack["img_emb"], test_pack["txt_bn_cm_emb"]], axis=-1)
+    elif mode == "text_only":
+        protocol = PROTOCOL_P3
+        notes_used = True
+        x_tr = train_pack["txt_en_emb"]
+        x_va_en = val_pack["txt_en_emb"]
+        x_va_bn = val_pack["txt_bn_emb"]
+        x_te_en = test_pack["txt_en_emb"]
+        x_te_bn = test_pack["txt_bn_emb"]
+    elif mode == "image_note_bt_en":
+        protocol = PROTOCOL_P4
+        notes_used = True
+        x_tr = np.concatenate([train_pack["img_emb"], train_pack["txt_en_emb"]], axis=-1)
+        x_va_en = np.concatenate([val_pack["img_emb"], val_pack["txt_en_emb"]], axis=-1)
+        x_va_bn = np.concatenate([val_pack["img_emb"], val_pack["txt_bt_en_emb"]], axis=-1)
+        x_te_en = np.concatenate([test_pack["img_emb"], test_pack["txt_en_emb"]], axis=-1)
+        x_te_bn = np.concatenate([test_pack["img_emb"], test_pack["txt_bt_en_emb"]], axis=-1)
+    elif mode == "text_only_bt_en":
+        protocol = PROTOCOL_P4
+        notes_used = True
+        x_tr = train_pack["txt_en_emb"]
+        x_va_en = val_pack["txt_en_emb"]
+        x_va_bn = val_pack["txt_bt_en_emb"]
+        x_te_en = test_pack["txt_en_emb"]
+        x_te_bn = test_pack["txt_bt_en_emb"]
     else:
-        raise ValueError(f"Invalid linear probe mode '{mode}'. Expected 'image_only' (P2) or 'image_note' (P3).")
+        raise ValueError(
+            f"Invalid linear probe mode '{mode}'. Expected image_only | image_note | image_note_bn_cm | text_only | image_note_bt_en | text_only_bt_en."
+        )
 
     y_tr = train_pack["labels"]
     y_va = val_pack["labels"]
@@ -412,4 +456,66 @@ def evaluate_multi_condition_zero_shot(
 
     if return_scores:
         return report, test_scores
+    return report
+
+
+def evaluate_translate_test_zero_shot(
+    model: UnifiedCLIPWrapper,
+    val_pack: dict[str, Any],
+    test_pack: dict[str, Any],
+    en_prompts: dict[str, Any],
+    device: torch.device,
+    fuse_note_weight: float = 0.35,
+    n_bootstrap: int = 1000,
+    seed: int = 42,
+    return_scores: bool = False,
+) -> dict[str, Any] | tuple[dict[str, Any], dict[str, np.ndarray]]:
+    """Protocol P4 translate-test baseline: score BT-EN notes through English prompts vs EN notes (P4-T05)."""
+    if fuse_note_weight <= 0.0:
+        raise ValueError("Protocol P4 translate-test note fusion requires fuse_note_weight > 0.")
+
+    val_en = _zero_shot_scores_from_embeddings(
+        model, val_pack["img_emb"], en_prompts["negative"], en_prompts["positive"],
+        device, txt_emb=val_pack["txt_en_emb"], fuse_note_weight=fuse_note_weight,
+    )
+    val_bt = _zero_shot_scores_from_embeddings(
+        model, val_pack["img_emb"], en_prompts["negative"], en_prompts["positive"],
+        device, txt_emb=val_pack["txt_bt_en_emb"], fuse_note_weight=fuse_note_weight,
+    )
+    th_en = select_validation_threshold(val_pack["labels"], val_en)
+    th_bt = select_validation_threshold(val_pack["labels"], val_bt)
+
+    test_en = _zero_shot_scores_from_embeddings(
+        model, test_pack["img_emb"], en_prompts["negative"], en_prompts["positive"],
+        device, txt_emb=test_pack["txt_en_emb"], fuse_note_weight=fuse_note_weight,
+    )
+    test_bt = _zero_shot_scores_from_embeddings(
+        model, test_pack["img_emb"], en_prompts["negative"], en_prompts["positive"],
+        device, txt_emb=test_pack["txt_bt_en_emb"], fuse_note_weight=fuse_note_weight,
+    )
+
+    report = evaluate_paired_multilingual_predictions(
+        y_true=test_pack["labels"],
+        scores_en=test_en,
+        scores_bn=test_bt,
+        attributes=test_pack["attributes"],
+        threshold_en=th_en,
+        threshold_bn=th_bt,
+    )
+    report["protocol"] = PROTOCOL_P4
+    report["notes_used_at_test"] = True
+    report["target_note_column"] = "note_bt_en"
+    report["fuse_note_weight"] = float(fuse_note_weight)
+    report["statistics"] = _compute_paired_statistics(
+        y_true=test_pack["labels"],
+        scores_en=test_en,
+        scores_bn=test_bt,
+        attributes=test_pack["attributes"],
+        th_en=th_en,
+        th_bn=th_bt,
+        n_bootstrap=n_bootstrap,
+        seed=seed,
+    )
+    if return_scores:
+        return report, {"score_en": test_en, "score_bn": test_bt}
     return report

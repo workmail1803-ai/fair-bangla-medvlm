@@ -22,9 +22,11 @@ from fair_bangla_vlm.evaluation.runner import (
     PROTOCOL_P1,
     PROTOCOL_P2,
     PROTOCOL_P3,
+    PROTOCOL_P4,
     VALID_PROTOCOLS,
     evaluate_linear_probe,
     evaluate_multi_condition_zero_shot,
+    evaluate_translate_test_zero_shot,
     evaluate_zero_shot,
     extract_paired_embeddings,
     protocol_uses_notes_at_test,
@@ -59,6 +61,7 @@ def parse_args() -> argparse.Namespace:
         help="Explicit list of secondary protocols to run (e.g., p2_image_probe). Overrides config when provided.",
     )
     parser.add_argument("--no-secondary", action="store_true", help="Run primary protocol only (skip P2/P3).")
+    parser.add_argument("--run-suffix", type=str, default="", help="Optional run directory suffix (e.g. 'p3_p4') to preserve prior runs.")
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--smoke-test", action="store_true")
     return parser.parse_args()
@@ -109,7 +112,9 @@ def main() -> None:
 
     out_dir = Path(s2["output_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
-    need_text = (primary_protocol == PROTOCOL_P3) or (PROTOCOL_P3 in secondary_protocols)
+    need_p3 = (primary_protocol == PROTOCOL_P3) or (PROTOCOL_P3 in secondary_protocols)
+    need_p4 = (primary_protocol == PROTOCOL_P4) or (PROTOCOL_P4 in secondary_protocols)
+    need_text = need_p3 or need_p4
 
     extra_conds = [c.strip() for c in str(args.extra_conditions or "").split(",") if c.strip()]
     cond_keys = [args.en_prompt_key, "bn", *[c for c in extra_conds if c not in (args.en_prompt_key, "bn")]]
@@ -145,19 +150,31 @@ def main() -> None:
         nw = int(cfg["hardware"]["num_workers"])
         pm = bool(cfg["hardware"]["pin_memory"] and device.type == "cuda")
 
-        req_cols = ("note_en", "note_bn") if need_text else ("note_en",)
+        req_cols_list = ["note_en"]
+        extra_text_cols: list[str] = []
+        if need_text:
+            req_cols_list.append("note_bn")
+            if "note_bn_cm" in df.columns and need_p3:
+                req_cols_list.append("note_bn_cm")
+                extra_text_cols.append("note_bn_cm")
+            if need_p4:
+                req_cols_list.append("note_bt_en")
+                extra_text_cols.append("note_bt_en")
+        req_cols = tuple(req_cols_list)
+        extra_text_tuple = tuple(extra_text_cols)
+
         va_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, model.image_transform, "validation", required_note_cols=req_cols), batch_size=bs, num_workers=nw, pin_memory=pm)
         te_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, model.image_transform, "test", required_note_cols=req_cols), batch_size=bs, num_workers=nw, pin_memory=pm)
-        va_pack = extract_paired_embeddings(model, va_loader, device, amp_dtype, include_text=need_text)
-        te_pack = extract_paired_embeddings(model, te_loader, device, amp_dtype, include_text=need_text)
+        va_pack = extract_paired_embeddings(model, va_loader, device, amp_dtype, include_text=need_text, extra_text_cols=extra_text_tuple)
+        te_pack = extract_paired_embeddings(model, te_loader, device, amp_dtype, include_text=need_text, extra_text_cols=extra_text_tuple)
 
-        need_train = (primary_protocol in (PROTOCOL_P2, PROTOCOL_P3)) or any(
-            p in (PROTOCOL_P2, PROTOCOL_P3) for p in secondary_protocols
+        need_train = (primary_protocol in (PROTOCOL_P2, PROTOCOL_P3, PROTOCOL_P4)) or any(
+            p in (PROTOCOL_P2, PROTOCOL_P3, PROTOCOL_P4) for p in secondary_protocols
         )
         tr_pack = None
         if need_train:
             tr_loader = DataLoader(PairedFairVLMedDataset(df, data_dir, model.image_transform, "training", required_note_cols=req_cols), batch_size=bs, num_workers=nw, pin_memory=pm)
-            tr_pack = extract_paired_embeddings(model, tr_loader, device, amp_dtype, include_text=need_text)
+            tr_pack = extract_paired_embeddings(model, tr_loader, device, amp_dtype, include_text=need_text, extra_text_cols=extra_text_tuple)
 
         # Primary protocol evaluation (default P1: image + prompts, zero note leakage)
         p1_report, p1_scores = evaluate_zero_shot(
@@ -207,12 +224,65 @@ def main() -> None:
             )
             secondary_results["p3_image_note_probe"] = p3l_rep
             secondary_scores["p3_image_note_probe"] = p3l_sc
+            p3t_rep, p3t_sc = evaluate_linear_probe(
+                tr_pack, va_pack, te_pack,
+                mode="text_only",
+                c_values=s2["linear_probe"]["c_values"],
+                max_iter=s2["linear_probe"]["max_iter"],
+                n_bootstrap=n_boot,
+                seed=seed,
+                return_scores=True,
+            )
+            secondary_results["p3_text_only_leakage_ceiling"] = p3t_rep
+            secondary_scores["p3_text_only_leakage_ceiling"] = p3t_sc
+            if "txt_bn_cm_emb" in te_pack:
+                p3cm_rep, p3cm_sc = evaluate_linear_probe(
+                    tr_pack, va_pack, te_pack,
+                    mode="image_note_bn_cm",
+                    c_values=s2["linear_probe"]["c_values"],
+                    max_iter=s2["linear_probe"]["max_iter"],
+                    n_bootstrap=n_boot,
+                    seed=seed,
+                    return_scores=True,
+                )
+                secondary_results["p3_image_note_bn_cm_probe"] = p3cm_rep
+                secondary_scores["p3_image_note_bn_cm_probe"] = p3cm_sc
+        if PROTOCOL_P4 in secondary_protocols and tr_pack is not None and "txt_bt_en_emb" in te_pack:
+            p4z_rep, p4z_sc = evaluate_translate_test_zero_shot(
+                model, va_pack, te_pack, prompts["en"], device,
+                fuse_note_weight=p3_weight, n_bootstrap=n_boot, seed=seed, return_scores=True,
+            )
+            secondary_results["p4_translate_test_zero_shot"] = p4z_rep
+            secondary_scores["p4_translate_test_zero_shot"] = p4z_sc
+            p4l_rep, p4l_sc = evaluate_linear_probe(
+                tr_pack, va_pack, te_pack,
+                mode="image_note_bt_en",
+                c_values=s2["linear_probe"]["c_values"],
+                max_iter=s2["linear_probe"]["max_iter"],
+                n_bootstrap=n_boot,
+                seed=seed,
+                return_scores=True,
+            )
+            secondary_results["p4_translate_test_probe"] = p4l_rep
+            secondary_scores["p4_translate_test_probe"] = p4l_sc
+            p4t_rep, p4t_sc = evaluate_linear_probe(
+                tr_pack, va_pack, te_pack,
+                mode="text_only_bt_en",
+                c_values=s2["linear_probe"]["c_values"],
+                max_iter=s2["linear_probe"]["max_iter"],
+                n_bootstrap=n_boot,
+                seed=seed,
+                return_scores=True,
+            )
+            secondary_results["p4_text_only_bt_en"] = p4t_rep
+            secondary_scores["p4_text_only_bt_en"] = p4t_sc
 
         telemetry = tracker.finish(model)
+        suffix_str = f"_{args.run_suffix.strip()}" if args.run_suffix.strip() else ""
         run_dir = resolve_run_dir(
             cfg["paths"]["output_dir"],
             "stage2",
-            f"{b_cfg['name']}_{primary_protocol}_{args.en_prompt_key}_seed{seed}",
+            f"{b_cfg['name']}_{primary_protocol}_{args.en_prompt_key}{suffix_str}_seed{seed}",
             smoke_test=bool(args.smoke_test),
         )
         score_cols = {"score_en": p1_scores["score_en"], "score_bn": p1_scores["score_bn"]}
