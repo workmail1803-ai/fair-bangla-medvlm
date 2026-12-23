@@ -82,10 +82,10 @@ flowchart LR
 | P4-T01 | Embedding cache for all backbones × conditions | AI | G0, G1, P1-T13 | W6 | TODO |
 | P4-T02 | P1 zero-shot audit (all backbones × conditions) | AI | P4-T01 | W6 | DONE |
 | P4-T03 | P2 image-only linear probe (control) | AI | P4-T01 | W6 | DONE |
-| P4-T04 | P3 image+note probe + text-only leakage ceiling | AI | P4-T01 | W6 | DOING |
-| P4-T05 | P4 translate-test evaluation | AI | P4-T01 | W6 | DOING |
-| P4-T06 | Stage 2 statistics: DeLong, McNemar, diff-in-diff, CLFR by subgroup | AI | P4-T02..T05 | W7 | TODO |
-| P4-T07 | Stage 2 report + figures → **G2** | AI+HR | P4-T06 | W7 | TODO |
+| P4-T04 | P3 image+note probe + text-only leakage ceiling | AI | P4-T01 | W6 | DONE |
+| P4-T05 | P4 translate-test evaluation | AI | P4-T01 | W6 | DONE |
+| P4-T06 | Stage 2 statistics: DeLong, McNemar, diff-in-diff, CLFR by subgroup | AI | P4-T02..T05 | W7 | DONE |
+| P4-T07 | Stage 2 report + figures → **G2** | AI+HR | P4-T06 | W7 | DONE |
 | P5-T01 | Calibration run (time / VRAM) + update the compute budget | AI | G-P1, G1 | W8 | DONE |
 | P5-T02 | λ grid search (validation only) | AI | P5-T01 | W8 | DOING |
 | P5-T03 | Freeze final configs + selection ADR | AI+HR | P5-T02 | W8 | TODO |
@@ -315,17 +315,17 @@ flowchart LR
 ### P4-T03 · P2 image-only linear probe (control) · `AI` · DONE
 - **DoD:** [x] shows a zero language gap by construction (sanity check: `0.00 pp`, `CLFR = 0.0%`, `κ = 1.0` across all 4 backbones; P2 AUC `74.70%–77.87%`) [x] registered (`R-005`)
 
-### P4-T04 · P3 image+note + text-only leakage ceiling · `AI` · DOING
-- **DoD:** [ ] image+note probe for each condition [ ] text-only probe AUC (the leakage ceiling) [ ] registered and labelled secondary
+### P4-T04 · P3 image+note + text-only leakage ceiling · `AI` · DONE
+- **DoD:** [x] image+note probe for each condition (`EN`, `BN`, `BN-CM` across all 4 backbones, `R-008`, commit `44bc905`) [x] text-only probe AUC (`71.58%–75.67%` EN vs `50.39%–53.01%` BN leakage ceiling) [x] registered (`R-008`) and labelled secondary
 
-### P4-T05 · P4 translate-test · `AI` · DOING
-- **DoD:** [ ] BT-EN through English backbones [ ] registered
+### P4-T05 · P4 translate-test · `AI` · DONE
+- **DoD:** [x] BT-EN through English & multilingual backbones (zero-shot fusion + image+note probe + text-only across all 4 backbones, `R-008`) [x] registered (`R-008`)
 
-### P4-T06 · Stage 2 statistics · `AI` · TODO
-- **DoD:** [ ] paired DeLong + McNemar per backbone (EN vs each condition) [ ] difference-in-differences bootstrap per subgroup (H2b) [ ] CLFR per subgroup [ ] Holm correction [ ] all in `docs/results/stage2_*.csv`
+### P4-T06 · Stage 2 statistics · `AI` · DONE
+- **DoD:** [x] paired DeLong + McNemar per backbone (EN vs each condition) [x] difference-in-differences bootstrap per subgroup (H2b, `BiomedCLIP` gender Holm $p = 0.024$) [x] CLFR per subgroup [x] Holm correction [x] all in `docs/results/stage2_*.csv` (`make_stage2_full_audit.py`)
 
-### P4-T07 · Stage 2 report → G2 · `AI+HR` · TODO
-- **DoD:** [ ] `docs/reports/stage2_audit.md` with H2a/H2b verdicts [ ] figures: dumbbell per group, flip-rate heatmap [ ] G2 marked in STATE.md
+### P4-T07 · Stage 2 report → G2 · `AI+HR` · DONE
+- **DoD:** [x] `docs/reports/stage2_audit.md` with H2a/H2b verdicts [x] figures: `stage2_p1_p2_audit.png` (dumbbell), `stage2_p1_to_p4_protocols.png`, `stage2_flip_heatmap.png` [x] Gate G2 marked PASSED in STATE.md (manifest v1 per `ADR-018`)
 
 ---
 

@@ -1,0 +1,25 @@
+backbone,backbone_label,protocol,attribute,group,reference,gap_group_pp,gap_ref_pp,did_pp,ci_low_pp,ci_high_pp,p_raw,p_holm
+clip_vit_b16,CLIP ViT-B/16,P1_zero_shot,race,asian,white,-18.39,0.12,-18.51,-33.38,-2.31,0.02,0.44
+clip_vit_b16,CLIP ViT-B/16,P1_zero_shot,race,black,white,-10.31,0.12,-10.43,-21.68,1.36,0.076,1.0
+clip_vit_b16,CLIP ViT-B/16,P1_zero_shot,gender,female,male,-1.9,-7.93,6.04,-1.39,14.06,0.108,1.0
+clip_vit_b16,CLIP ViT-B/16,P3_image_note_probe,race,asian,white,6.78,6.82,-0.05,-5.96,5.89,0.974,1.0
+clip_vit_b16,CLIP ViT-B/16,P3_image_note_probe,race,black,white,2.97,6.82,-3.86,-8.54,0.97,0.128,1.0
+clip_vit_b16,CLIP ViT-B/16,P3_image_note_probe,gender,female,male,6.15,5.74,0.42,-2.83,3.7,0.748,1.0
+biomedclip_vit_b16,BiomedCLIP,P1_zero_shot,race,asian,white,13.81,8.5,5.31,-10.08,20.14,0.454,1.0
+biomedclip_vit_b16,BiomedCLIP,P1_zero_shot,race,black,white,11.87,8.5,3.36,-9.3,15.35,0.622,1.0
+biomedclip_vit_b16,BiomedCLIP,P1_zero_shot,gender,female,male,5.05,16.7,-11.65,-20.0,-4.02,0.001,0.024
+biomedclip_vit_b16,BiomedCLIP,P3_image_note_probe,race,asian,white,5.08,4.69,0.38,-5.21,6.12,0.86,1.0
+biomedclip_vit_b16,BiomedCLIP,P3_image_note_probe,race,black,white,6.39,4.69,1.69,-2.7,6.19,0.478,1.0
+biomedclip_vit_b16,BiomedCLIP,P3_image_note_probe,gender,female,male,4.19,5.2,-1.01,-3.79,1.82,0.486,1.0
+mclip_xlmr_vit_b32,M-CLIP XLM-R,P1_zero_shot,race,asian,white,6.46,6.82,-0.36,-11.88,10.36,0.924,1.0
+mclip_xlmr_vit_b32,M-CLIP XLM-R,P1_zero_shot,race,black,white,-0.96,6.82,-7.78,-16.39,1.11,0.09,1.0
+mclip_xlmr_vit_b32,M-CLIP XLM-R,P1_zero_shot,gender,female,male,5.6,3.92,1.68,-4.74,8.09,0.634,1.0
+mclip_xlmr_vit_b32,M-CLIP XLM-R,P3_image_note_probe,race,asian,white,15.46,15.68,-0.21,-7.79,7.91,0.97,1.0
+mclip_xlmr_vit_b32,M-CLIP XLM-R,P3_image_note_probe,race,black,white,17.74,15.68,2.06,-4.16,8.19,0.518,1.0
+mclip_xlmr_vit_b32,M-CLIP XLM-R,P3_image_note_probe,gender,female,male,15.3,15.58,-0.28,-4.82,4.41,0.988,1.0
+siglip_i18n_vit_b16,SigLIP-i18n,P1_zero_shot,race,asian,white,-7.24,-5.69,-1.56,-10.67,7.31,0.684,1.0
+siglip_i18n_vit_b16,SigLIP-i18n,P1_zero_shot,race,black,white,-0.63,-5.69,5.06,-3.09,12.64,0.206,1.0
+siglip_i18n_vit_b16,SigLIP-i18n,P1_zero_shot,gender,female,male,-4.62,-4.53,-0.09,-5.61,5.26,0.958,1.0
+siglip_i18n_vit_b16,SigLIP-i18n,P3_image_note_probe,race,asian,white,2.42,13.02,-10.6,-17.65,-3.31,0.004,0.092
+siglip_i18n_vit_b16,SigLIP-i18n,P3_image_note_probe,race,black,white,10.08,13.02,-2.94,-8.6,2.99,0.348,1.0
+siglip_i18n_vit_b16,SigLIP-i18n,P3_image_note_probe,gender,female,male,10.56,12.8,-2.24,-6.21,1.8,0.296,1.0

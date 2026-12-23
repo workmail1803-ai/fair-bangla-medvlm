@@ -266,5 +266,38 @@ Template:
 
 ---
 
+### R-008 — Stage 2 Secondary Controls: Protocol P3 (Image+Note & Text-Only Leakage Ceiling) and Protocol P4 (Translate-Test `BT-EN`) Across 4 Backbones
+
+- **Task:** `P4-T04`, `P4-T05`, `P4-T06`, `P4-T07` (manifest v1 per `ADR-018`; **explicitly labelled secondary** because notes are used at test time per `ADR-004`)
+- **Date:** 2026-12-23
+- **Status:** REAL (all 4 backbones evaluated on all `2,000` real Harvard-FairVLMed test patients with `10,000`-note manifest v1; `git_dirty: false`)
+- **Run dirs:**
+  - `outputs/stage2/clip_vit_b16_p1_image_prompt_en_p3_p4_seed42/`
+  - `outputs/stage2/biomedclip_vit_b16_p1_image_prompt_en_p3_p4_seed42/`
+  - `outputs/stage2/mclip_xlmr_vit_b32_p1_image_prompt_en_p3_p4_seed42/`
+  - `outputs/stage2/siglip_i18n_vit_b16_p1_image_prompt_en_p3_p4_seed42/`
+- **Git commit:** `44bc905` (`git_dirty: false`)
+- **Manifest:** `data/processed/fairvlmed_paired_en_bn.csv` (v1, `SHA-256: 2448d0f9...`, `R-006`)
+- **Hardware / Compute:** Google Colab Tesla T4 (`14.56 GB`), total `0.4767` GPU-hours across all 4 backbones (`0.0706` + `0.1412` + `0.1551` + `0.1098`), peak VRAM `986 MB` – `2,822 MB`.
+- **Key numbers (Real test set, $n = 2,000$; *secondary protocols with test-time clinical notes*):**
+
+| Backbone | P2 Image-Only (`R-005`) | P3 Text-Only Leakage Ceiling (EN → BN, ΔAUC) | P3 Image+Note Probe (EN → BN → BN-CM) | P3 Zero-Shot Note Fusion (EN → BN, ΔAUC) | P4 Translate-Test Probe (`BT-EN`, Δ vs EN) | P4 Translate-Test ZS (`BT-EN`, Δ vs EN) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CLIP ViT-B/16** | `76.82%` | **`73.70%` → `51.50%`** (`−22.20 pp`*) | `80.93%` → `74.94%` (`−5.99 pp`*) → `74.93%` | `47.37%` → `52.32%` (`+4.95 pp`) | `78.56%` (`−2.38 pp`*, CLFR `14.5%`) | `50.83%` (`+3.46 pp`) |
+| **BiomedCLIP** | `77.01%` | **`71.58%` → `52.70%`** (`−18.88 pp`*) | `80.36%` → `75.72%` (`−4.64 pp`*) → `75.01%` | **`61.08%` → `48.19%`** (**`−12.89 pp`***, FN-flip `68.4%`) | `78.19%` (`−2.17 pp`*, CLFR `16.2%`) | **`60.25%`** (`−0.82 pp`, $p=0.24$) |
+| **M-CLIP XLM-R** | `74.70%` | **`75.67%` → `50.39%`** (**`−25.28 pp`***) | `81.65%` → **`66.17%`** (**`−15.48 pp`***) → **`71.74%`** | **`54.95%` → `44.13%`** (**`−10.82 pp`***) | `77.41%` (`−4.24 pp`*, CLFR `16.9%`) | `52.73%` (`−2.22 pp`) |
+| **SigLIP-i18n** | `77.87%` | **`72.28%` → `53.01%`** (`−19.27 pp`*) | `80.18%` → **`68.57%`** (**`−11.61 pp`***) → **`71.18%`** | `48.21%` → `49.68%` (`+1.48 pp`) | `78.51%` (`−1.67 pp`*, CLFR `16.3%`) | `47.87%` (`−0.33 pp`) |
+
+*\*Statistically significant under paired DeLong test ($p < 0.01$ after Holm–Bonferroni correction across protocol family).*
+
+- **Key scientific findings (Gate G2):**
+  1. **Severe Label Leakage in Notes (`ADR-004` validated):** Clinical notes ALONE (zero retinal image) achieve **`71.58%–75.67%` AUC** in English across all 4 text encoders — confirming why Protocol P1 (image + prompts, zero notes) MUST be the primary screening protocol.
+  2. **Catastrophic Linear-Subspace Disconnect in Bangla — EVEN in Multilingual VLMs:** On the exact same patients, Bangla text-only probes collapse by **`−18.88` to `−25.28 pp`** straight down to near chance (`50.39%–53.01%`) — including on `M-CLIP XLM-R` (`75.67% → 50.39%`) and `SigLIP-i18n` (`72.28% → 53.01%`).
+  3. **Adding Bangla Notes Hurts BELOW Image-Only (`P2`) on Every Backbone:** While English notes boost `P2` image probes by `+2.3` to `+7.0 pp` (`80.2%–81.7%`), feeding Bangla notes drops multimodal probes **below throwing notes away completely** (`74.94%`, `75.72%`, `66.17%`, `68.57%` — up to `−9.30 pp` below `P2` on `SigLIP-i18n` and `−8.53 pp` below `P2` on `M-CLIP XLM-R`). Banglish (`BN-CM`) recovers `+5.57 pp` on `M-CLIP` (`71.74%`) and `+2.61 pp` on `SigLIP-i18n` (`71.18%`).
+  4. **Translate-Test (`P4`) Recovers Most — But Not All — of the Gap:** Back-translating Bangla notes to English (`BT-EN`) restores `P4` multimodal probes to `77.41%–78.56%` and rescues `BiomedCLIP` zero-shot fusion (`48.19% → 60.25%`), yet retains a statistically significant **`1.67–4.24 pp`** residual penalty, **`14.5%–16.9%` diagnosis flips**, and external MT infrastructure dependence.
+- **Artifacts:** `docs/results/stage2_protocol_comparison.csv`, `docs/results/stage2_subgroup_diff_in_diff.csv`, `docs/results/stage2_subgroup_clfr.csv`, `figures/stage2_p1_to_p4_protocols.png`, `figures/stage2_flip_heatmap.png`, `docs/reports/stage2_audit.md`.
+
+---
+
 ### Explicitly NOT registered
 - `outputs/_smoke/stage3/proposed_hf_clip_r8_both_seed42/` (relocated from `outputs/stage3/` by P1-T09), `outputs/_smoke/stage1/translation_smoke/`, `outputs/_smoke/stage2/clip_vit_b16_p1_image_prompt_en_seed42/`, and `outputs/_smoke/stage3/proposed_hf_clip_r8_both_en_bn_seed42/`: **synthetic smoke tests** for pipeline/GPU verification only. Never report in tables, figures, or slides.
