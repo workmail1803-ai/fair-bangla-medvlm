@@ -1,0 +1,11 @@
+# Frozen Final Stage 3 Full Fine-Tuning (ERM) Baseline Config: M-CLIP XLM-R (P5-T05, ADR-019)
+# Uses standard full-FT lr=1e-5 on paired EN+BN notes; micro-batch 16 x grad_accum 4 (effective 64) for 15 GB T4 VRAM.
+inherits: mclip_xlmr_baselines.yaml
+
+stage3:
+  method: full_ft
+  training:
+    batch_size: 16
+    grad_accum_steps: 4
+    lr: 1.0e-5
+    weight_decay: 1.0e-2

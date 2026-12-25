@@ -1,0 +1,12 @@
+# Frozen Final Stage 3 Baselines Config: CLIP ViT-B/16 (P5-T04, ADR-019)
+# Pass --method plain_lora | full_ft | gr_lora | fair_lora | mi_lora | no_ot | no_cl and --seed {42,123,2026}.
+# For fairclip_repro, use configs/baselines/fairclip_repro.yaml (ADR-005).
+inherits: clip_vit_b16_proposed.yaml
+
+stage3:
+  method: plain_lora
+  loss:
+    lambda_ot: 0.1
+    lambda_cl: 0.01
+    variance_weight: 0.5
+    mi_weight: 0.1

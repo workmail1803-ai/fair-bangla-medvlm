@@ -1,0 +1,9 @@
+# Frozen Final Stage 3 Full Fine-Tuning (ERM) Baseline Config: CLIP ViT-B/16 (P5-T04, ADR-019)
+# Uses standard full-FT lr=1e-5 (10x lower than LoRA 1e-4, matching FairCLIP ADR-005) on paired EN+BN notes.
+inherits: clip_vit_b16_baselines.yaml
+
+stage3:
+  method: full_ft
+  training:
+    lr: 1.0e-5
+    weight_decay: 1.0e-2

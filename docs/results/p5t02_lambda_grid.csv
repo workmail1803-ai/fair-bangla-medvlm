@@ -1,0 +1,10 @@
+run_name,lambda_ot,lambda_cl,git_commit,git_dirty,best_epoch,val_adr003_es_auc_pct,val_auc_mean_pct,val_auc_en_pct,val_auc_bn_pct,val_auc_gap_pp,val_clfr_pct,val_fn_flip_pct,val_missed_en_per_1k,val_missed_bn_per_1k,val_kappa,auc_floor_ref_pct,auc_floor_met,gpu_hours,peak_vram_mb,test_untouched,selected_by_adr003
+grid_ot0.1_cl0.01_hf_clip_r8_both_seed42,0.1,0.01,8ce8a5a,False,5,58.25,66.21,69.51,62.9,6.62,38.1,7.55,209.0,116.0,0.2841,65.62,True,0.8056,1221.7,True,True
+grid_ot0.1_cl0.1_hf_clip_r8_both_seed42,0.1,0.1,44bc905,False,8,56.18,64.17,68.67,59.66,9.01,45.0,14.9,201.0,145.0,0.1299,65.62,False,0.847,1219.5,True,False
+grid_ot0.01_cl1.0_hf_clip_r8_both_seed42,0.01,1.0,8ce8a5a,False,2,53.81,61.84,64.9,58.78,6.12,32.8,12.86,237.0,195.0,0.3515,65.62,False,0.78,1221.8,True,False
+grid_ot0.1_cl1.0_hf_clip_r8_both_seed42,0.1,1.0,8ce8a5a,False,1,51.22,58.79,59.22,58.37,0.84,31.0,22.86,169.0,235.0,0.3906,65.62,False,0.7172,1221.6,True,False
+grid_ot0.01_cl0.1_hf_clip_r8_both_seed42,0.01,0.1,8ce8a5a,False,1,51.15,57.66,59.8,55.52,4.28,40.1,21.63,268.0,273.0,0.1519,65.62,False,0.8048,1221.8,True,False
+grid_ot0.01_cl0.01_hf_clip_r8_both_seed42,0.01,0.01,8ce8a5a,False,6,49.27,55.94,70.16,41.71,28.45,50.0,64.29,175.0,465.0,-0.0755,65.62,False,0.7876,1221.6,True,False
+grid_ot1.0_cl0.1_hf_clip_r8_both_seed42,1.0,0.1,8ce8a5a,False,9,49.04,54.53,68.51,40.54,27.97,64.9,0.0,242.0,1.0,0.0053,65.62,False,0.7496,1221.8,True,False
+grid_ot1.0_cl0.01_hf_clip_r8_both_seed42,1.0,0.01,8ce8a5a,False,9,48.39,56.1,66.85,45.34,21.51,45.5,60.41,194.0,479.0,-0.0299,65.62,False,0.7224,1221.8,True,False
+grid_ot1.0_cl1.0_hf_clip_r8_both_seed42,1.0,1.0,8ce8a5a,False,1,45.36,50.68,51.64,49.71,1.93,41.7,36.94,120.0,264.0,0.2126,65.62,False,0.7464,1221.8,True,False

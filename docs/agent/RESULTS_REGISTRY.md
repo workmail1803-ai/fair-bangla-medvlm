@@ -299,5 +299,36 @@ Template:
 
 ---
 
+### R-009 — Stage 3 Validation-Only Hyperparameter Grid (`P5-T02`): `λ_OT × λ_CL ∈ {0.01, 0.1, 1.0}²` on CLIP ViT-B/16 (`--no-test`)
+
+- **Task:** `P5-T02` (feeds `P5-T03` config freeze & `ADR-019`)
+- **Date:** 2026-12-23
+- **Status:** REAL — **VALIDATION-ONLY (`--no-test`; `test_report: null` verified on all 9 runs; held-out test split completely untouched!)**
+- **Run dirs:** `outputs/stage3/grid_ot{0.01,0.1,1.0}_cl{0.01,0.1,1.0}_hf_clip_r8_both_seed42/` (9 run dirs, all with `run_meta.json`, `git_dirty: false`)
+- **Git commits:** `8ce8a5a` (8 Kaggle runs) and `44bc905` (Colab `(0.1, 0.1)` run) — both `git_dirty: false`
+- **Manifest:** `data/processed/fairvlmed_paired_en_bn.csv` (manifest v1, `SHA-256: 2448d0f9...`, `R-006`)
+- **Config:** `CLIP ViT-B/16` (`hf_clip`), `method=proposed`, `r=8`, `alpha=16`, `placement=both`, `lr=1e-4`, `epochs=10`, `batch_size=32`, `grad_accum=2`, `stratified_sampler=true`, `--auc-floor-ref-val 0.6562` (from `plain_lora` `R-007` val AUC mean `65.62%` → floor `64.62%`), `--no-test`, `seed=42`.
+- **Hardware / Compute:** Kaggle Private `T4 × 2` (`grid-a` + `grid-b`, 8 runs = `6.1136` GPU-hrs) + Google Colab `T4` (`s7-p3p4`, 1 run = `0.8470` GPU-hrs) = **`6.9606` total T4 GPU-hours** (`peak_vram = 1,219.5–1,221.8 MB` across all 9 runs).
+- **Complete 9-Run Validation Table ($n = 1,000$ validation patients, Protocol P1, sorted by `ADR-003` criterion):**
+
+| $\lambda_{\text{OT}}$ | $\lambda_{\text{CL}}$ | Best Ep | Val `ADR-003` ES-AUC | Val EN AUC | Val BN AUC | Val Mean AUC | `ADR-003` Floor ($\ge 64.62\%$) | Val FN-Flip | Val Missed BN/1k | Val $\kappa$ | Selected (`ADR-019`) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`0.10`** | **`0.01`** | `5` | **`58.25%`** | **`69.51%`** | **`62.90%`** | **`66.21%`** | **`True` ✓** | **`7.55%`** | **`116.0`** | `0.2841` | **★ WINNER** |
+| `0.10` | `0.10` | `8` | `56.18%` | `68.67%` | `59.66%` | `64.17%` | `False` | `14.90%` | `145.0` | `0.1299` | — |
+| `0.01` | `1.00` | `2` | `53.81%` | `64.90%` | `58.78%` | `61.84%` | `False` | `12.86%` | `195.0` | `0.3515` | — |
+| `0.10` | `1.00` | `1` | `51.22%` | `59.22%` | `58.37%` | `58.79%` | `False` | `22.86%` | `235.0` | `0.3906` | — |
+| `0.01` | `0.10` | `1` | `51.15%` | `59.80%` | `55.52%` | `57.66%` | `False` | `21.63%` | `273.0` | `0.1519` | — |
+| `0.01` | `0.01` | `6` | `49.27%` | `70.16%` | `41.71%` | `55.94%` | `False` | `64.29%` | `465.0` | `−0.0755` | — |
+| `1.00` | `0.10` | `9` | `49.04%` | `68.51%` | `40.54%` | `54.53%` | `False` | `0.00%`* | `1.0`* | `0.0053` | — |
+| `1.00` | `0.01` | `9` | `48.39%` | `66.85%` | `45.34%` | `56.10%` | `False` | `60.41%` | `479.0` | `−0.0299` | — |
+| `1.00` | `1.00` | `1` | `45.36%` | `51.64%` | `49.71%` | `50.68%` | `False` | `36.94%` | `264.0` | `0.2126` | — |
+
+*\*Degenerate all-positive threshold collapse on validation (`κ = 0.0053`).*
+
+- **Key scientific takeaway:** `(λ_OT = 0.1, λ_CL = 0.01)` is the **sole floor-passing configuration** and peaks simultaneously on `ADR-003` Val ES-AUC (`58.25%`, `+1.71 pp` over `plain_lora` `56.54%` and `+2.07 pp` over untuned `0.1/0.1`), Val Bangla AUC (`62.90%`), and Val Mean AUC (`66.21%`), while slashing harmful FN-flips to `7.55%` (`116.0` missed BN/1k). Frozen in `configs/final/*.yaml` (`ADR-019`) prior to `P5-T04`/`P5-T05` 3-seed test runs.
+- **Artifacts:** `docs/results/p5t02_lambda_grid.csv`, `figures/p5t02_lambda_grid.png`, `configs/final/*.yaml`.
+
+---
+
 ### Explicitly NOT registered
 - `outputs/_smoke/stage3/proposed_hf_clip_r8_both_seed42/` (relocated from `outputs/stage3/` by P1-T09), `outputs/_smoke/stage1/translation_smoke/`, `outputs/_smoke/stage2/clip_vit_b16_p1_image_prompt_en_seed42/`, and `outputs/_smoke/stage3/proposed_hf_clip_r8_both_en_bn_seed42/`: **synthetic smoke tests** for pipeline/GPU verification only. Never report in tables, figures, or slides.

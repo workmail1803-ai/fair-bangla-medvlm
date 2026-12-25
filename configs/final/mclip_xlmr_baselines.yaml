@@ -1,0 +1,11 @@
+# Frozen Final Stage 3 Baselines Config: M-CLIP XLM-R ViT-B/32 (P5-T05, ADR-019)
+# Pass --method plain_lora | full_ft | gr_lora | fair_lora | mi_lora | no_ot | no_cl and --seed {42,123,2026}.
+inherits: mclip_xlmr_proposed.yaml
+
+stage3:
+  method: plain_lora
+  loss:
+    lambda_ot: 0.1
+    lambda_cl: 0.01
+    variance_weight: 0.5
+    mi_weight: 0.1

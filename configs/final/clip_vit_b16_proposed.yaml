@@ -1,0 +1,28 @@
+# Frozen Final Stage 3 Config: CLIP ViT-B/16 — Proposed (LoRA + Multi-Attr Sinkhorn OT + Cross-Lingual Consistency)
+# Selected strictly on validation split (--no-test) via P5-T02 (R-009) & frozen by ADR-019 prior to P5-T04 test runs.
+inherits: ../stage3_lora_ot.yaml
+
+stage3:
+  backbone:
+    backend: hf_clip
+    model_id: openai/clip-vit-base-patch16
+    pretrained: null
+  method: proposed
+  lora:
+    rank: 8
+    alpha: 16
+    dropout: 0.05
+    placement: both
+  loss:
+    lambda_ot: 0.1
+    lambda_cl: 0.01
+    sinkhorn_blur: 0.05
+    sinkhorn_scaling: 0.9
+    sinkhorn_iters: 30
+    ot_attributes:
+      - race
+      - gender
+      - ethnicity
+      - language
+      - note_language
+    min_group_size: 2
